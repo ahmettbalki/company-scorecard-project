@@ -41,7 +41,7 @@ test('Install is offered only when init and the adapter\'s folder are there; nev
 });
 
 test('bootstrap: the template\'s own AGENTS.md is not set up; a configured one is', () => {
-  const template = fs.readFileSync(path.join(repo, 'AGENTS.md'), 'utf8');
+  const template = fs.readFileSync(new URL('./fixtures/unconfigured-agents.md', import.meta.url), 'utf8');
   assert.equal(bootstrapped(template), false);
   assert.equal(bootstrapped(configured), true);
   assert.equal(bootstrapped(configured.replace('lite', 'strict')), true);
