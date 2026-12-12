@@ -9,6 +9,11 @@ case "$mode" in
   *) echo "usage: scripts/demo-scorecard [--serve|--test-browser]" >&2; exit 2 ;;
 esac
 
+if [ "$mode" = --test-browser ] && ! command -v setsid >/dev/null 2>&1; then
+  echo "The browser check needs the Linux setsid utility to isolate and stop its process group." >&2
+  exit 1
+fi
+
 api="$root/src/CompanyScorecard.Api/bin/Debug/net10.0/CompanyScorecard.Api.dll"
 web="$root/src/web/dist"
 schema="$root/src/CompanyScorecard.Api/Demo/Database"
@@ -20,7 +25,26 @@ fi
 run_dir=$(mktemp -d)
 container=
 api_pid=
+browser_pid=
+
+stop_browser() {
+  [ -n "$browser_pid" ] || return 0
+  kill -TERM -- "-$browser_pid" 2>/dev/null || kill -TERM "$browser_pid" 2>/dev/null || :
+  waits=0
+  while kill -0 -- "-$browser_pid" 2>/dev/null; do
+    if [ "$waits" -ge 10 ]; then
+      kill -KILL -- "-$browser_pid" 2>/dev/null || :
+      break
+    fi
+    waits=$((waits + 1))
+    sleep 1
+  done
+  wait "$browser_pid" 2>/dev/null || :
+}
+
 cleanup() {
+  trap '' INT TERM
+  stop_browser
   if [ -n "$api_pid" ]; then
     kill "$api_pid" 2>/dev/null || :
     wait "$api_pid" 2>/dev/null || :
@@ -77,6 +101,13 @@ done
 url=$(cat "$run_dir/address")
 case "$mode" in
   --serve) printf 'Şirket Karnesi: %s\n' "$url"; wait "$api_pid" ;;
-  --test-browser) SCORECARD_DEMO_URL="$url" npm --prefix "$root/src/web" run test:e2e -- \
-    --project=chromium --workers=1 --retries=0 ;;
+  --test-browser)
+    (
+      cd "$root/src/web"
+      SCORECARD_DEMO_URL="$url" exec setsid node ./node_modules/@playwright/test/cli.js test \
+        --project=chromium --workers=1 --retries=0
+    ) &
+    browser_pid=$!
+    wait "$browser_pid"
+    ;;
 esac

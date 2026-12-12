@@ -17,9 +17,9 @@ başlatır. Komutun yazdığı loopback adresini tarayıcıda açın. Oturumu ka
 sh ./scripts/demo-scorecard --serve
 ```
 
-Tam kontrol için Chromium'u `src/web` dizininde `npm exec -- playwright install chromium` ile
-kurup depo kökünde `./scripts/check` çalıştırın. GitHub Actions, PostgreSQL ve Chromium içeren
-tam profili kurup çalıştırır.
+Tam profil, Docker ve `setsid` bulunan bir Linux ortamında çalışır. Chromium'u `src/web`
+dizininde `npm exec -- playwright install chromium` ile kurup depo kökünde `./scripts/check`
+çalıştırın. GitHub Actions, PostgreSQL ve Chromium içeren tam profili kurup çalıştırır.
 
 **A general-purpose, technology-agnostic bootstrap for building software with AI — under control.**
 
