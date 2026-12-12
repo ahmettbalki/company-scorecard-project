@@ -6,6 +6,8 @@ namespace CompanyScorecard.Tests.Integration;
 
 public sealed class PostgresFixture : IAsyncLifetime
 {
+    public const string WebPageTitle = "Scorecard demo fixture";
+
     private readonly PostgreSqlContainer container = new PostgreSqlBuilder("postgres:18")
         .WithDatabase("scorecard")
         .WithUsername("scorecard_owner")
@@ -13,6 +15,8 @@ public sealed class PostgresFixture : IAsyncLifetime
         .Build();
 
     public string ReaderConnectionString { get; private set; } = "";
+    private DirectoryInfo? webRoot;
+    public string WebRoot => webRoot?.FullName ?? throw new InvalidOperationException("The test web root is not initialized.");
 
     public async ValueTask InitializeAsync()
     {
@@ -33,6 +37,10 @@ public sealed class PostgresFixture : IAsyncLifetime
         await password.ExecuteNonQueryAsync();
         await using var schema = new NpgsqlCommand(await SqlAsync("001-schema.sql"), owner);
         await schema.ExecuteNonQueryAsync();
+
+        webRoot = Directory.CreateTempSubdirectory("scorecard-test-web-");
+        await File.WriteAllTextAsync(Path.Combine(webRoot.FullName, "index.html"),
+            $"<!doctype html><title>{WebPageTitle}</title>");
     }
 
     public async Task ResetAsync()
@@ -49,7 +57,17 @@ public sealed class PostgresFixture : IAsyncLifetime
         await command.ExecuteNonQueryAsync();
     }
 
-    public async ValueTask DisposeAsync() => await container.DisposeAsync();
+    public async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await container.DisposeAsync();
+        }
+        finally
+        {
+            webRoot?.Delete(recursive: true);
+        }
+    }
 
     private static Task<string> SqlAsync(string file) =>
         File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Database", file));

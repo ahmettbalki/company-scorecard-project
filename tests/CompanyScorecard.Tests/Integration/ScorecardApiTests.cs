@@ -51,8 +51,10 @@ public sealed class ScorecardApiTests(PostgresFixture fixture) : IClassFixture<P
         await using var host = CreateHost("Production");
         using var client = host.CreateClient();
         using var response = await client.GetAsync("/api/demo/scorecard", TestContext.Current.CancellationToken);
+        using var page = await client.GetAsync("/", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, page.StatusCode);
     }
 
     [Fact]
@@ -66,6 +68,30 @@ public sealed class ScorecardApiTests(PostgresFixture fixture) : IClassFixture<P
     }
 
     [Fact]
+    public async Task EnabledLocalDemoServesItsStaticCard()
+    {
+        await using var host = CreateHost("Testing");
+        var response = await SendDemoRequestAsync(host, "/", IPAddress.Loopback, "localhost:8080");
+
+        Assert.Equal(StatusCodes.Status200OK, response.Response.StatusCode);
+        using var body = new StreamReader(response.Response.Body);
+        Assert.Contains(PostgresFixture.WebPageTitle, await body.ReadToEndAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData("/", "127.0.0.1", "example.invalid")]
+    [InlineData("/", "192.0.2.1", "localhost")]
+    [InlineData("/api/demo/scorecard", "192.0.2.1", "localhost")]
+    public async Task MiddlewareRejectsNonlocalRequests(string path, string address, string hostHeader)
+    {
+        await fixture.ResetAsync();
+        await using var host = CreateHost("Testing");
+        var rejected = await SendDemoRequestAsync(host, path, IPAddress.Parse(address), hostHeader);
+
+        Assert.Equal(StatusCodes.Status404NotFound, rejected.Response.StatusCode);
+    }
+
+    [Fact]
     public async Task ReadRoleCannotCrossTenantBoundary()
     {
         await fixture.ResetAsync();
@@ -74,23 +100,33 @@ public sealed class ScorecardApiTests(PostgresFixture fixture) : IClassFixture<P
             VALUES ('00000000-0000-4000-8000-000000000002', 'TRY');
             INSERT INTO monthly_targets (organization_id, month, amount)
             VALUES ('00000000-0000-4000-8000-000000000002', '2026-12-01', 777);
+            INSERT INTO revenue_lines (organization_id, id, month, planned_amount)
+            VALUES ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000012', '2026-12-01', 800);
+            INSERT INTO collections (organization_id, id, revenue_line_id, paid_on, amount)
+            VALUES ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000024',
+                    '00000000-0000-4000-8000-000000000012', '2026-12-15', 555);
             """);
 
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var reader = new NpgsqlConnection(fixture.ReaderConnectionString);
         await reader.OpenAsync(cancellationToken);
         await using var transaction = await reader.BeginTransactionAsync(cancellationToken);
-        await using var count = new NpgsqlCommand("SELECT COUNT(*) FROM monthly_targets", reader, transaction);
-        Assert.Equal(0L, await count.ExecuteScalarAsync(cancellationToken));
+        await using var targetCount = new NpgsqlCommand("SELECT COUNT(*) FROM monthly_targets", reader, transaction);
+        await using var collectionCount = new NpgsqlCommand("SELECT COUNT(*) FROM collections", reader, transaction);
+        Assert.Equal(0L, await targetCount.ExecuteScalarAsync(cancellationToken));
+        Assert.Equal(0L, await collectionCount.ExecuteScalarAsync(cancellationToken));
 
         await using var scope = new NpgsqlCommand(
             "SELECT set_config('scorecard.organization_id', @organization_id, true)", reader, transaction);
         scope.Parameters.AddWithValue("organization_id", DemoAccess.OrganizationId.ToString());
         await scope.ExecuteNonQueryAsync(cancellationToken);
 
-        Assert.Equal(1L, await count.ExecuteScalarAsync(cancellationToken));
-        await using var visible = new NpgsqlCommand("SELECT amount FROM monthly_targets", reader, transaction);
-        Assert.Equal(100000m, await visible.ExecuteScalarAsync(cancellationToken));
+        Assert.Equal(1L, await targetCount.ExecuteScalarAsync(cancellationToken));
+        Assert.Equal(1L, await collectionCount.ExecuteScalarAsync(cancellationToken));
+        await using var visibleTarget = new NpgsqlCommand("SELECT amount FROM monthly_targets", reader, transaction);
+        await using var visibleCollection = new NpgsqlCommand("SELECT amount FROM collections", reader, transaction);
+        Assert.Equal(100000m, await visibleTarget.ExecuteScalarAsync(cancellationToken));
+        Assert.Equal(25000m, await visibleCollection.ExecuteScalarAsync(cancellationToken));
     }
 
     private WebApplicationFactory<Program> CreateHost(string environment) =>
@@ -101,6 +137,7 @@ public sealed class ScorecardApiTests(PostgresFixture fixture) : IClassFixture<P
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["Demo:Enabled"] = "true",
+                    ["Demo:WebRoot"] = fixture.WebRoot,
                     ["ConnectionStrings:Scorecard"] = fixture.ReaderConnectionString,
                 }));
         });
