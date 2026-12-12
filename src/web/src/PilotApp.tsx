@@ -181,6 +181,7 @@ export function PilotApp({ passwordLink, view = 'scorecard' }: {
   }, [sessionCheck, link]);
 
   const recheckSession = useCallback((wasSignedIn: boolean, preserveTargets = false) => {
+    pendingSessionRequest.current?.abort();
     if (!preserveTargets) setSession({ kind: 'loading' });
     setTargetSessionCheck(preserveTargets ? 'checking' : 'idle');
     setSessionCheck({ wasSignedIn, preserveTargets });

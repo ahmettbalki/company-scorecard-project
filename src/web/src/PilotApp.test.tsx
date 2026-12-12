@@ -139,6 +139,42 @@ describe('pilot access', () => {
     expect(screen.getByRole('alert').textContent).toBe('Hedef kaydedilemedi. Tekrar deneyin.');
   });
 
+  it('keeps the target draft hidden until the newest recheck completes', async () => {
+    let finishOlder!: (response: Response) => void;
+    let finishNewest!: (response: Response) => void;
+    const older = new Promise<Response>((resolve) => { finishOlder = resolve; });
+    const newest = new Promise<Response>((resolve) => { finishNewest = resolve; });
+    const permissions = { canReadScorecard: true, canManageTargets: true, targetScope: 'atlas-owner' };
+    const session = vi.fn()
+      .mockImplementationOnce(() => json(permissions))
+      .mockReturnValueOnce(older)
+      .mockReturnValueOnce(newest);
+    requests({
+      session,
+      targets: () => json({
+        organization: 'Atlas Atölye', period: '2026-12', currency: 'TRY', timeZone: 'Europe/Istanbul',
+        minorUnits: 2, target: null, revision: null, previousYearCollected: null, history: [],
+      }),
+    });
+    render(<PilotApp view="targets" />);
+    const amount = await screen.findByLabelText<HTMLInputElement>('Aylık hedef (TL)');
+    fireEvent.change(amount, { target: { value: '90.000' } });
+
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(session).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull();
+
+    // Resolve the old request in the same task that starts the next session check.
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    finishOlder(json(permissions));
+    await waitFor(() => expect(session).toHaveBeenCalledTimes(3));
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull();
+
+    finishNewest(json(permissions));
+    await screen.findByRole('button', { name: 'Kaydet' });
+    expect(amount.value).toBe('90.000');
+  });
+
   it('validates fields and prevents duplicate submission while signing in', async () => {
     let resolveLogin!: (response: Response) => void;
     const response = new Promise<Response>((resolve) => { resolveLogin = resolve; });
