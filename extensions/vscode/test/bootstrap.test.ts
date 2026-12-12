@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { gather, answers, command, suggested, phase, readDoctor, green, mergeStep, written, section, key, lang, offered, NO_ANSWERS, type Facts, type BootView } from '../src/bootstrap.ts';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
-const template = fs.readFileSync(path.join(repo, 'AGENTS.md'), 'utf8');
+const template = fs.readFileSync(new URL('./fixtures/unconfigured-agents.md', import.meta.url), 'utf8');
 const configured = '# AGENTS.md — Project Rules\n\n**Mode: lite** — every workflow honors its gates.\n**Language: chat=tr · docs=tr** — protocol fields stay English.\n';
 const facts = (over: Partial<Facts> = {}): Facts => ({
   here: template, branch: null, base: template, defaultBranch: 'main', current: 'main', remote: 'origin', gh: true, started: false, checkConf: false, state: 'abc\n', ...over,
