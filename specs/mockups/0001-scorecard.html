@@ -1,0 +1,250 @@
+<div id="scorecard-mockup-0001" lang="tr">
+  <style>
+    #scorecard-mockup-0001 {
+      color-scheme: light dark;
+      color: light-dark(#172237, #e8eef9);
+      font: 400 14px/1.45 "Segoe UI", system-ui, sans-serif;
+    }
+    #scorecard-mockup-0001 [hidden] { display: none !important; }
+    #scorecard-mockup-0001 .sc-controls {
+      display: flex;
+      gap: 12px 20px;
+      flex-wrap: wrap;
+      margin-block-end: 12px;
+    }
+    #scorecard-mockup-0001 .sc-controls label { display: grid; gap: 4px; font-size: 12px; }
+    #scorecard-mockup-0001 select {
+      min-height: 40px;
+      padding: 7px 32px 7px 10px;
+      border: 1px solid light-dark(#a0adc1, #687c98);
+      border-radius: 6px;
+      background: light-dark(#ffffff, #24344a);
+      color: inherit;
+      font: inherit;
+    }
+    #scorecard-mockup-0001 .sc-stage {
+      display: grid;
+      justify-items: center;
+      padding: clamp(8px, 3vw, 24px);
+      min-width: 0;
+    }
+    #scorecard-mockup-0001 .sc-window {
+      container-type: inline-size;
+      box-sizing: border-box;
+      width: min(100%, 610px);
+      overflow: hidden;
+      border: 1px solid light-dark(#cfd9e7, #384b6a);
+      border-radius: 12px;
+      background: light-dark(#edf2f9, #172439);
+      box-shadow: 0 10px 32px light-dark(#24364f17, #030a1959);
+    }
+    #scorecard-mockup-0001 .sc-window[data-viewport="mobile"] { width: min(100%, 360px); }
+    #scorecard-mockup-0001 .sc-chrome {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 16px;
+      padding: 12px 22px;
+      background: #101827;
+      color: #edf4ff;
+      font-size: 13px;
+    }
+    #scorecard-mockup-0001 .sc-brand { font-weight: 700; letter-spacing: .035em; }
+    #scorecard-mockup-0001 .sc-brand span { color: #79b8ff; }
+    #scorecard-mockup-0001 .sc-period { color: #ceddf4; white-space: nowrap; }
+    #scorecard-mockup-0001 .sc-body { padding: 22px; }
+    #scorecard-mockup-0001 h2 {
+      margin: 0 0 14px;
+      font-size: 22px;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+    #scorecard-mockup-0001 .sc-card {
+      box-sizing: border-box;
+      min-height: 182px;
+      padding: 18px;
+      border-radius: 9px;
+      background: #111b2f;
+      color: #f4f7ff;
+    }
+    #scorecard-mockup-0001 .sc-card h3 {
+      margin: 0 0 14px;
+      color: #aebfde;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .055em;
+      text-transform: uppercase;
+    }
+    #scorecard-mockup-0001 .sc-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 22px;
+      margin: 0 0 15px;
+    }
+    #scorecard-mockup-0001 .sc-metrics dt { color: #c4d1e8; font-size: 12px; margin-bottom: 3px; }
+    #scorecard-mockup-0001 .sc-metrics dd {
+      margin: 0;
+      font-size: 26px;
+      line-height: 1.12;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    #scorecard-mockup-0001 .sc-metrics dd[data-empty="true"] { font-size: 15px; line-height: 1.35; }
+    #scorecard-mockup-0001 .sc-progress-line { margin: 0 0 7px; color: #9bc9ff; font-size: 13px; }
+    #scorecard-mockup-0001 .sc-track {
+      height: 7px;
+      overflow: hidden;
+      border-radius: 8px;
+      background: #304260;
+    }
+    #scorecard-mockup-0001 .sc-fill {
+      display: block;
+      width: var(--sc-fill, 25%);
+      height: 100%;
+      border-radius: inherit;
+      background: #5da5ff;
+    }
+    #scorecard-mockup-0001 .sc-status { margin: 0 0 12px; }
+    #scorecard-mockup-0001 [role="alert"] { color: #ffd1ca; }
+    #scorecard-mockup-0001 .sc-retry {
+      min-height: 44px;
+      padding: 8px 14px;
+      border: 1px solid #9bc9ff;
+      border-radius: 6px;
+      background: #263d60;
+      color: #f5faff;
+      font: inherit;
+      font-weight: 600;
+    }
+    @container (max-width: 370px) {
+      #scorecard-mockup-0001 .sc-chrome { padding-inline: 14px; }
+      #scorecard-mockup-0001 .sc-body { padding: 14px; }
+      #scorecard-mockup-0001 .sc-card { padding: 14px; }
+      #scorecard-mockup-0001 .sc-metrics { gap: 8px 12px; }
+      #scorecard-mockup-0001 .sc-metrics dd { font-size: 21px; }
+    }
+  </style>
+
+  <div class="sc-controls" aria-label="Mockup önizleme kontrolleri">
+    <label>Önizleme durumu
+      <select data-control="state">
+        <option value="ready">Veri hazır</option>
+        <option value="loading">Yükleniyor</option>
+        <option value="no-collection">Tahsilat yok</option>
+        <option value="no-target">Hedef eksik</option>
+        <option value="zero-target">Hedef sıfır</option>
+        <option value="rounded">Ondalıklı oran</option>
+        <option value="over-target">Hedef aşıldı</option>
+        <option value="error">Yükleme hatası</option>
+      </select>
+    </label>
+    <label>Önizleme genişliği
+      <select data-control="viewport">
+        <option value="adaptive">Uyarlanır</option>
+        <option value="mobile">Telefon · 360 px</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="sc-stage viz-dotted-background">
+    <article class="sc-window" data-viewport="adaptive" aria-labelledby="scorecard-mockup-0001-title">
+      <header class="sc-chrome">
+        <span class="sc-brand">ŞİRKET <span>KARNESİ</span></span>
+        <span class="sc-period">Aralık 2026</span>
+      </header>
+      <div class="sc-body">
+        <h2 id="scorecard-mockup-0001-title">Aylık karne</h2>
+        <section class="sc-card" aria-labelledby="scorecard-mockup-0001-card-title" aria-live="polite">
+          <h3 id="scorecard-mockup-0001-card-title">Gelir hedefi ve gerçekleşme</h3>
+          <div data-panel="figures">
+            <dl class="sc-metrics">
+              <div><dt>Hedef</dt><dd data-value="target">100.000 TL</dd></div>
+              <div><dt>Tahsil edilen</dt><dd data-value="collected">25.000 TL</dd></div>
+            </dl>
+            <div data-panel="progress">
+              <p class="sc-progress-line" data-value="progress">%25 gerçekleşti</p>
+              <div class="sc-track" role="progressbar" aria-label="Gelir hedefine ilerleme" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25" aria-valuetext="%25 gerçekleşti">
+                <span class="sc-fill" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+          <p class="sc-status" data-panel="loading" role="status" hidden>Karne yükleniyor…</p>
+          <div data-panel="error" hidden>
+            <p class="sc-status" role="alert">Karne yüklenemedi.</p>
+            <button type="button" class="sc-retry" data-control="retry">Tekrar dene</button>
+          </div>
+        </section>
+      </div>
+    </article>
+  </div>
+</div>
+<script>
+  (() => {
+    const root = document.getElementById('scorecard-mockup-0001');
+    const state = root.querySelector('[data-control="state"]');
+    const viewport = root.querySelector('[data-control="viewport"]');
+    const windowPreview = root.querySelector('.sc-window');
+    const figures = root.querySelector('[data-panel="figures"]');
+    const progress = root.querySelector('[data-panel="progress"]');
+    const loading = root.querySelector('[data-panel="loading"]');
+    const error = root.querySelector('[data-panel="error"]');
+    const target = root.querySelector('[data-value="target"]');
+    const collected = root.querySelector('[data-value="collected"]');
+    const progressText = root.querySelector('[data-value="progress"]');
+    const track = root.querySelector('.sc-track');
+    const fill = root.querySelector('.sc-fill');
+
+    const samples = {
+      ready: { target: '100.000 TL', collected: '25.000 TL', percent: 25 },
+      'no-collection': { target: '100.000 TL', collected: '0 TL', percent: 0 },
+      'no-target': { target: 'Hedef tanımlanmamış', collected: '25.000 TL', percent: null, noTarget: true },
+      'zero-target': { target: '0 TL', collected: '25.000 TL', percent: null },
+      rounded: { target: '100.000 TL', collected: '7.550 TL', percent: 7.55 },
+      'over-target': { target: '100.000 TL', collected: '125.000 TL', percent: 125 }
+    };
+    const number = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
+    let retryTimer;
+
+    function render() {
+      const key = state.value;
+      const sample = samples[key];
+      figures.hidden = !sample;
+      loading.hidden = key !== 'loading';
+      error.hidden = key !== 'error';
+      if (!sample) return;
+
+      target.textContent = sample.target;
+      target.dataset.empty = String(Boolean(sample.noTarget));
+      collected.textContent = sample.collected;
+      progress.hidden = sample.percent === null;
+      if (progress.hidden) return;
+
+      const label = `%${number.format(sample.percent)} gerçekleşti`;
+      const filled = Math.min(sample.percent, 100);
+      progressText.textContent = label;
+      track.setAttribute('aria-valuenow', String(filled));
+      track.setAttribute('aria-valuetext', label);
+      fill.style.setProperty('--sc-fill', `${filled}%`);
+    }
+
+    state.addEventListener('change', () => {
+      clearTimeout(retryTimer);
+      render();
+    });
+    viewport.addEventListener('change', () => {
+      windowPreview.dataset.viewport = viewport.value;
+    });
+    root.querySelector('[data-control="retry"]').addEventListener('click', () => {
+      state.value = 'loading';
+      render();
+      retryTimer = setTimeout(() => {
+        state.value = 'ready';
+        render();
+        state.focus();
+      }, 450);
+    });
+    render();
+  })();
+</script>
