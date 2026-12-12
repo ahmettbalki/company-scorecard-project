@@ -56,9 +56,15 @@ describe('pilot access', () => {
     await fillLogin();
     submitLogin();
     expect(await screen.findByText('Giriş yapılıyor…')).toBeDefined();
-    expect((screen.getByRole('button', { name: 'Giriş yap' }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.submit(screen.getByRole('button', { name: 'Giriş yap' }).closest('form')!);
-    await waitFor(() => expect(fetch.mock.calls.filter(([url]) => url.endsWith('/login'))).toHaveLength(1));
+    const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Giriş yap' });
+    const loginRequests = () => fetch.mock.calls.filter(([url]) => url.endsWith('/login'));
+    expect(submit.disabled).toBe(true);
+    await waitFor(() => expect(loginRequests()).toHaveLength(1));
+
+    await act(async () => {
+      fireEvent.submit(submit.closest('form')!);
+    });
+    expect(loginRequests()).toHaveLength(1);
     resolveLogin(json({ canReadScorecard: false }));
     expect(await screen.findByRole('heading', { name: 'Karneye erişiminiz yok' })).toBeDefined();
   });
