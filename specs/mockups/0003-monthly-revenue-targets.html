@@ -1,0 +1,348 @@
+<div id="monthly-targets-0003" lang="tr">
+  <style>
+    #monthly-targets-0003 {
+      color-scheme: light dark;
+      --ink: light-dark(#172237, #edf4ff);
+      --secondary: light-dark(#4b5e76, #bdcbe0);
+      --surface: light-dark(#fff, #172439);
+      --canvas: light-dark(#edf2f9, #0d182b);
+      --line: light-dark(#cbd6e5, #435672);
+      --action: light-dark(#1d5287, #9bc9ff);
+      --action-ink: light-dark(#fff, #102643);
+      --error: light-dark(#8a1a28, #ffc5cc);
+      color: var(--ink);
+      font: 400 14px/1.5 "Segoe UI", system-ui, sans-serif;
+    }
+    #monthly-targets-0003 [hidden] { display: none !important; }
+    #monthly-targets-0003 :is(h2, h3, p, dl, dd) { margin: 0; }
+    #monthly-targets-0003 .preview-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 12px; }
+    #monthly-targets-0003 .app { border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); overflow: hidden; }
+    #monthly-targets-0003 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 14px clamp(12px, 3vw, 24px); background: #101827; color: #edf4ff; }
+    #monthly-targets-0003 .brand { color: #edf4ff; font-weight: 700; letter-spacing: .035em; }
+    #monthly-targets-0003 .brand span { color: #79b8ff; }
+    #monthly-targets-0003 nav { display: flex; flex-wrap: wrap; gap: 6px; }
+    #monthly-targets-0003 nav button { background: #1b2940; color: #edf4ff; border-color: #59708e; }
+    #monthly-targets-0003 nav button[aria-current="page"] { background: #284e78; border-color: #9bc9ff; }
+    #monthly-targets-0003 :is(input, select, button) { box-sizing: border-box; max-width: 100%; min-height: 40px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font: inherit; }
+    #monthly-targets-0003 input { font-size: 16px; }
+    #monthly-targets-0003 :is(input, select, button):focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+    #monthly-targets-0003 header button:focus-visible { outline-color: #9bc9ff; }
+    #monthly-targets-0003 button:disabled { opacity: .7; }
+    #monthly-targets-0003 .primary { border-color: transparent; background: var(--action); color: var(--action-ink); font-weight: 600; }
+    #monthly-targets-0003 :is(.workspace, .panel) { display: grid; gap: 14px; padding: clamp(12px, 3vw, 24px); }
+    #monthly-targets-0003 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 9px; }
+    #monthly-targets-0003 .heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 10px 20px; }
+    #monthly-targets-0003 h2 { font-size: 22px; line-height: 1.2; }
+    #monthly-targets-0003 h3 { font-size: 15px; }
+    #monthly-targets-0003 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px 20px; }
+    #monthly-targets-0003 dt, #monthly-targets-0003 .secondary { color: var(--secondary); }
+    #monthly-targets-0003 dd { margin-top: 3px; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    #monthly-targets-0003 form { display: grid; gap: 7px; }
+    #monthly-targets-0003 label { font-weight: 600; }
+    #monthly-targets-0003 .form-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    #monthly-targets-0003 input[name="amount"] { width: min(100%, 230px); }
+    #monthly-targets-0003 [aria-invalid="true"] { border-color: var(--error); }
+    #monthly-targets-0003 .error { color: var(--error); }
+    #monthly-targets-0003 .history-table { overflow-x: auto; }
+    #monthly-targets-0003 table { width: 100%; border-collapse: collapse; }
+    #monthly-targets-0003 :is(th, td) { padding: 9px 8px; border-bottom: 1px solid var(--line); text-align: start; }
+    #monthly-targets-0003 th:first-child, #monthly-targets-0003 td:first-child { padding-inline-start: 0; }
+    #monthly-targets-0003 th.money, #monthly-targets-0003 td.money { text-align: end; font-variant-numeric: tabular-nums; }
+    #monthly-targets-0003 .scorecard { background: #111b2f; color: #f4f7ff; border-color: transparent; }
+    #monthly-targets-0003 .scorecard dt { color: #c4d1e8; }
+    #monthly-targets-0003 .scorecard progress { width: 100%; accent-color: #79b8ff; }
+  </style>
+
+  <div class="preview-controls">
+    <label for="monthly-preview-state">Önizleme durumu</label>
+    <select id="monthly-preview-state">
+      <option value="normal">Hedef düzenleme</option>
+      <option value="load-error">Yükleme hatası</option>
+      <option value="save-error">Kayıt hatası</option>
+      <option value="conflict">Başka oturumda değişti</option>
+      <option value="denied">Erişim yok</option>
+      <option value="expired">Oturum sona erdi</option>
+    </select>
+  </div>
+
+  <article class="app" aria-label="Şirket Karnesi aylık hedefler">
+    <header>
+      <span class="brand">ŞİRKET <span>KARNESİ</span></span>
+      <nav aria-label="Kurum menüsü">
+        <button type="button" data-route="scorecard">Karne</button>
+        <button type="button" data-route="targets" aria-current="page">Hedefler</button>
+      </nav>
+    </header>
+
+    <section class="workspace" data-screen="targets">
+      <div class="heading">
+        <div>
+          <h2>Aylık gelir hedefleri</h2>
+          <p class="secondary">Atlas Atölye</p>
+        </div>
+        <div>
+          <label for="monthly-period">Dönem</label>
+          <input id="monthly-period" type="month" min="0001-01" max="9999-12" value="2026-12" required aria-describedby="monthly-period-error">
+        </div>
+      </div>
+
+      <p class="error" id="monthly-period-error" role="alert" hidden></p>
+      <p role="status" data-loading hidden>Hedef yükleniyor…</p>
+      <div class="panel" data-load-error hidden>
+        <p class="error" role="alert">Hedef yüklenemedi.</p>
+        <button type="button" data-retry>Tekrar dene</button>
+      </div>
+
+      <div class="panel" data-editor>
+        <dl class="facts">
+          <div><dt>Kayıtlı hedef</dt><dd data-current></dd></div>
+          <div><dt data-comparison-label></dt><dd data-comparison></dd></div>
+        </dl>
+        <form novalidate>
+          <label for="monthly-amount">Aylık hedef (TL)</label>
+          <div class="form-row">
+            <input id="monthly-amount" name="amount" inputmode="decimal" aria-describedby="monthly-amount-error">
+            <button class="primary" type="submit">Kaydet</button>
+          </div>
+          <p class="error" id="monthly-amount-error" role="alert" hidden></p>
+          <p data-save-status role="status" hidden></p>
+          <p class="error" data-save-error role="alert" hidden></p>
+          <button type="button" data-refresh hidden>Güncel hedefi yükle</button>
+        </form>
+      </div>
+
+      <section class="panel" data-history aria-labelledby="monthly-history-heading">
+        <h3 id="monthly-history-heading">Değişiklik geçmişi</h3>
+        <p data-history-empty>Henüz değişiklik kaydı yok.</p>
+        <div class="history-table">
+          <table aria-labelledby="monthly-history-heading">
+            <thead><tr><th scope="col">Zaman</th><th scope="col">İşlemi yapan</th><th scope="col" class="money">Önceki hedef</th><th scope="col" class="money">Yeni hedef</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <section class="workspace" data-screen="scorecard" hidden>
+      <div><h2>Aylık karne</h2><p class="secondary">Atlas Atölye · Aralık 2026</p></div>
+      <div class="panel scorecard">
+        <h3>Gelir hedefi ve gerçekleşme</h3>
+        <dl class="facts">
+          <div><dt>Hedef</dt><dd data-card-target></dd></div>
+          <div><dt>Tahsil edilen</dt><dd>25.000 TL</dd></div>
+        </dl>
+        <p data-progress-label></p>
+        <progress aria-label="Gelir hedefine ilerleme" max="100"></progress>
+      </div>
+    </section>
+
+    <section class="workspace" data-screen="denied" hidden>
+      <h2>Hedeflere erişiminiz yok</h2>
+      <p>Kurum hedeflerini kurum sahibi düzenleyebilir.</p>
+    </section>
+    <section class="workspace" data-screen="expired" hidden>
+      <h2>Oturum aç</h2>
+      <p>Oturum süreniz doldu. Yeniden giriş yapın.</p>
+    </section>
+  </article>
+</div>
+
+<script>
+  (() => {
+    const root = document.getElementById('monthly-targets-0003');
+    const get = (selector) => root.querySelector(selector);
+    const scenario = get('#monthly-preview-state');
+    const period = get('#monthly-period');
+    const periodError = get('#monthly-period-error');
+    const form = get('form');
+    const amount = get('#monthly-amount');
+    const save = get('button[type="submit"]');
+    const amountError = get('#monthly-amount-error');
+    const saveStatus = get('[data-save-status]');
+    const saveError = get('[data-save-error]');
+    const refresh = get('[data-refresh]');
+    const editor = get('[data-editor]');
+    const historyPanel = get('[data-history]');
+    const historyBody = get('tbody');
+    const tabs = root.querySelectorAll('[data-route]');
+    const screens = root.querySelectorAll('[data-screen]');
+    const currentMonth = '2026-12';
+    const targets = new Map([['2026-11', '95000'], [currentMonth, '100000']]);
+    const previous = new Map([['2026-11', '78500'], [currentMonth, '82500']]);
+    const history = new Map([
+      ['2026-11', [{ time: '2 Kas 2026, 09:10', actor: 'Selin Bora', before: null, after: '95000' }]],
+      [currentMonth, [{ time: '1 Ara 2026, 10:30', actor: 'Selin Bora', before: null, after: '100000' }]]
+    ]);
+    const percent = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
+    const month = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    let pending;
+
+    function formatAmount(value) {
+      const [integer, fraction] = value.split('.');
+      return integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (fraction ? ',' + fraction.padEnd(2, '0') : '');
+    }
+
+    function money(value, empty) {
+      return value == null ? empty : formatAmount(value) + ' TL';
+    }
+
+    function message(element, value = '') {
+      element.textContent = value;
+      element.hidden = value === '';
+    }
+
+    function showScreen(screenName) {
+      for (const screen of screens) screen.hidden = screen.dataset.screen !== screenName;
+      for (const tab of tabs) {
+        if (tab.dataset.route === screenName) tab.setAttribute('aria-current', 'page');
+        else tab.removeAttribute('aria-current');
+      }
+      get('nav').hidden = screenName === 'expired';
+    }
+
+    function resetFormFeedback() {
+      message(amountError);
+      message(saveStatus);
+      message(saveError);
+      refresh.hidden = true;
+      amount.removeAttribute('aria-invalid');
+    }
+
+    function renderPeriod() {
+      const key = period.value;
+      const target = targets.get(key);
+      const records = history.get(key) ?? [];
+      const [year, selectedMonth] = key.split('-').map(Number);
+      const date = new Date(0);
+      date.setUTCFullYear(year - 1, selectedMonth - 1, 1);
+      const comparisonLabel = year > 1 ? month.format(date) + ' tahsilatı' : 'Önceki yılın tahsilatı';
+      get('[data-comparison-label]').textContent = comparisonLabel;
+      get('[data-comparison]').textContent = money(previous.get(key), 'Tahsilat kaydı yok');
+      get('[data-current]').textContent = money(target, 'Hedef tanımlanmamış');
+      amount.value = target == null ? '' : formatAmount(target);
+      historyBody.replaceChildren();
+      for (const record of records) {
+        const row = historyBody.insertRow();
+        const values = [record.time, record.actor, money(record.before, 'Tanımlanmamış'), money(record.after)];
+        for (const [index, value] of values.entries()) {
+          const cell = row.insertCell();
+          cell.textContent = value;
+          if (index >= 2) cell.className = 'money';
+        }
+      }
+      get('table').hidden = records.length === 0;
+      get('[data-history-empty]').hidden = records.length !== 0;
+    }
+
+    function loadPeriod() {
+      clearTimeout(pending);
+      resetFormFeedback();
+      editor.hidden = true;
+      historyPanel.hidden = true;
+      get('[data-load-error]').hidden = true;
+      const valid = period.validity.valid;
+      message(periodError, valid ? '' : 'Geçerli bir ay seçin.');
+      get('[data-loading]').hidden = !valid;
+      if (!valid) return;
+      pending = setTimeout(() => {
+        get('[data-loading]').hidden = true;
+        if (scenario.value === 'load-error') {
+          get('[data-load-error]').hidden = false;
+          return;
+        }
+        renderPeriod();
+        editor.hidden = false;
+        historyPanel.hidden = false;
+      }, 220);
+    }
+
+    function renderScorecard() {
+      const target = targets.get(currentMonth);
+      const ratio = Number(target) > 0 ? 2500000 / Number(target) : null;
+      get('[data-card-target]').textContent = money(target, 'Hedef tanımlanmamış');
+      message(get('[data-progress-label]'), ratio == null ? '' : '%' + percent.format(ratio) + ' gerçekleşti');
+      const bar = get('progress');
+      bar.hidden = ratio == null;
+      bar.value = Math.min(100, ratio ?? 0);
+    }
+
+    function recordTarget(value, actor = 'Selin Bora') {
+      const key = period.value;
+      const before = targets.get(key);
+      if (before === value) return false;
+      const records = history.get(key) ?? [];
+      targets.set(key, value);
+      history.set(key, [{ time: '12 Ara 2026, 17:40', actor, before, after: value }, ...records]);
+      return true;
+    }
+
+    function setSaving(waiting) {
+      save.disabled = waiting;
+      period.disabled = waiting;
+      scenario.disabled = waiting;
+      for (const tab of tabs) tab.disabled = waiting;
+      message(saveStatus, waiting ? 'Kaydediliyor…' : '');
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (save.disabled || !refresh.hidden || !period.validity.valid) return;
+      resetFormFeedback();
+      const raw = amount.value.trim();
+      const grouped = /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/;
+      const plain = raw.replaceAll('.', '').replace(',', '.');
+      const integer = plain.split('.')[0].replace(/^0+(?=\d)/, '');
+      if (!grouped.test(raw) || integer.length > 15) {
+        amount.setAttribute('aria-invalid', 'true');
+        message(amountError, raw === '' ? 'Hedef tutarını girin.' : 'Sıfır veya en fazla iki ondalıklı geçerli bir tutar girin.');
+        amount.focus();
+        return;
+      }
+      const fraction = (plain.split('.')[1] ?? '').replace(/0+$/, '');
+      const value = fraction ? integer + '.' + fraction : integer;
+      setSaving(true);
+      pending = setTimeout(() => {
+        setSaving(false);
+        if (scenario.value === 'save-error') {
+          scenario.value = 'normal';
+          message(saveError, 'Hedef kaydedilemedi. Tekrar deneyin.');
+          return;
+        }
+        if (scenario.value === 'conflict') {
+          recordTarget(targets.get(period.value) === '110000' ? '115000' : '110000', 'Deniz Aydın');
+          scenario.value = 'normal';
+          message(saveError, 'Bu hedef başka bir oturumda değişti.');
+          refresh.hidden = false;
+          return;
+        }
+        const changed = recordTarget(value);
+        renderPeriod();
+        message(saveStatus, changed ? 'Hedef kaydedildi.' : 'Hedef zaten güncel.');
+      }, 360);
+    });
+
+    for (const tab of tabs) {
+      tab.addEventListener('click', () => {
+        if (tab.dataset.route === 'scorecard') {
+          clearTimeout(pending);
+          renderScorecard();
+          showScreen('scorecard');
+        } else if (scenario.value !== 'denied') {
+          showScreen('targets');
+          loadPeriod();
+        }
+      });
+    }
+    period.addEventListener('change', loadPeriod);
+    scenario.addEventListener('change', () => {
+      clearTimeout(pending);
+      const screen = ['denied', 'expired'].includes(scenario.value) ? scenario.value : 'targets';
+      get('[data-route="targets"]').hidden = screen === 'denied';
+      showScreen(screen);
+      if (screen === 'targets') loadPeriod();
+    });
+    get('[data-retry]').addEventListener('click', () => { scenario.value = 'normal'; loadPeriod(); });
+    refresh.addEventListener('click', loadPeriod);
+    renderPeriod();
+  })();
+</script>
