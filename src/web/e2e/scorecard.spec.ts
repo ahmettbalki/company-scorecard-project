@@ -38,7 +38,9 @@ test('shows seeded revenue at mobile width and recovers from an error', async ({
     await page.route((url) => pilotPaths.includes(url.pathname), (route) => route.fulfill({ response: shell }));
 
     let signedIn = false;
-    let targetOwner = false;
+    let targetScope: 'atlas-owner' | 'deniz-owner' | null = null;
+    let pendingSession: Promise<void> | null = null;
+    let targetWrites = 0;
     let target = '100000';
     let revision = '1';
     const organization = 'A'.repeat(120);
@@ -46,8 +48,9 @@ test('shows seeded revenue at mobile width and recovers from an error', async ({
       const path = new URL(route.request().url()).pathname;
       switch (path) {
         case '/api/pilot/session':
+          if (pendingSession) await pendingSession;
           await route.fulfill(signedIn ? { json: {
-            canReadScorecard: true, canManageTargets: targetOwner, targetScope: targetOwner ? 'atlas-owner' : null,
+            canReadScorecard: true, canManageTargets: targetScope !== null, targetScope,
           } } : { status: 401 });
           break;
         case '/api/pilot/csrf':
@@ -71,11 +74,13 @@ test('shows seeded revenue at mobile width and recovers from an error', async ({
           });
           break;
         case '/api/pilot/targets': {
-          expect(route.request().headers()['x-pilot-target-scope']).toBe('atlas-owner');
+          expect(route.request().headers()['x-pilot-target-scope']).toBe(targetScope);
           const period = new URL(route.request().url()).searchParams.get('period') ?? '2026-12';
-          const current = period === '2026-12';
+          const atlas = targetScope === 'atlas-owner';
+          const current = atlas && period === '2026-12';
           await route.fulfill({ json: {
-            organization: 'Atlas Atölye', period, currency: 'TRY', timeZone: 'Europe/Istanbul', minorUnits: 2,
+            organization: atlas ? 'Atlas Atölye' : 'Deniz Atölye',
+            period, currency: 'TRY', timeZone: 'Europe/Istanbul', minorUnits: 2,
             target: current ? target : null, revision: current ? revision : null,
             previousYearCollected: current ? '82500' : null,
             history: current && revision === '2' ? [
@@ -85,6 +90,7 @@ test('shows seeded revenue at mobile width and recovers from an error', async ({
           break;
         }
         case '/api/pilot/targets/2026-12':
+          targetWrites += 1;
           expect(route.request().method()).toBe('PUT');
           expect(route.request().headers()['x-csrf-token']).toBe('pilot-browser-test');
           expect(route.request().headers()['x-pilot-target-scope']).toBe('atlas-owner');
@@ -145,7 +151,7 @@ test('shows seeded revenue at mobile width and recovers from an error', async ({
 
     await test.step('owner edits a monthly target using the keyboard and rereads the mobile scorecard', async () => {
       signedIn = true;
-      targetOwner = true;
+      targetScope = 'atlas-owner';
       await page.setViewportSize({ width: 1024, height: 800 });
       await page.goto('/karne');
       const targets = page.getByRole('link', { name: 'Hedefler' });
@@ -191,6 +197,37 @@ test('shows seeded revenue at mobile width and recovers from an error', async ({
       await expect(page.getByText('50.000 TL')).toBeVisible();
       await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuetext', '%50 gerçekleşti');
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    });
+
+    await test.step('a different authenticated owner receives a fresh target form', async () => {
+      await page.getByRole('link', { name: 'Hedefler' }).click();
+      const amount = page.getByLabel('Aylık hedef (TL)', { exact: true });
+      const previousOrganization = page.getByText('Atlas Atölye', { exact: true });
+      await expect(previousOrganization).toBeVisible();
+      await expect(page.getByText('pilot@example.test', { exact: true })).toBeVisible();
+      await amount.fill('55.555');
+
+      let finishSession!: () => void;
+      pendingSession = new Promise<void>((resolve) => { finishSession = resolve; });
+      targetScope = 'deniz-owner';
+      try {
+        const rechecking = page.waitForRequest('**/api/pilot/session');
+        await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+        await rechecking;
+        await expect(page.getByRole('status')).toHaveText('Oturum denetleniyor…');
+        await expect(previousOrganization).toBeHidden();
+        await expect(amount).toBeHidden();
+      } finally {
+        pendingSession = null;
+        finishSession();
+      }
+
+      await expect(page.getByText('Deniz Atölye', { exact: true })).toBeVisible();
+      await expect(previousOrganization).toHaveCount(0);
+      await expect(amount).toHaveValue('');
+      await expect(page.getByText('Hedef tanımlanmamış')).toBeVisible();
+      await expect(page.getByText('pilot@example.test', { exact: true })).toHaveCount(0);
+      expect(targetWrites).toBe(1);
     });
   });
 });
