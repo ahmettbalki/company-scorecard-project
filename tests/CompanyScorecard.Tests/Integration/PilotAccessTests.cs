@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace CompanyScorecard.Tests.Integration;
@@ -195,13 +196,13 @@ public sealed class PilotAccessTests(PilotPostgresFixture fixture) : IClassFixtu
         var account = await CreateAccountAsync(client, fixture.AtlasId, "Owner");
         await LoginAsync(client, account.Email);
         const string replacement = "New-Password-96!";
-        using var expiredLink = await PostAsync(client, "password", new
+        using var usedLink = await PostAsync(client, "password", new
         {
             accountId = account.AccountId,
             proof = account.Proof,
             password = replacement,
         });
-        Assert.Equal(HttpStatusCode.BadRequest, expiredLink.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, usedLink.StatusCode);
 
         var newLink = PasswordLink(await fixture.RunOperatorAsync("reset-password", account.Email));
         using var applied = await PostAsync(client, "password", new
@@ -249,6 +250,29 @@ public sealed class PilotAccessTests(PilotPostgresFixture fixture) : IClassFixtu
         Assert.True(permissions["AccessFailedCount"]);
     }
 
+    [Fact]
+    public async Task UnusedPasswordProofExpiresWithoutChangingPassword()
+    {
+        await using var host = CreateHost();
+        using var client = NewClient(host);
+        Assert.Equal(TimeSpan.FromMinutes(30),
+            host.Services.GetRequiredService<IOptions<DataProtectionTokenProviderOptions>>().Value.TokenLifespan);
+        var account = await CreateAccountAsync(client, fixture.AtlasId, "Owner");
+        var unused = PasswordLink(await fixture.RunOperatorAsync("reset-password", account.Email));
+        var input = new { accountId = unused.AccountId, proof = unused.Proof, password = "Replacement-123!" };
+
+        await using var expiredHost = CreateHost(passwordProofLifetime: TimeSpan.Zero);
+        using var expired = NewClient(expiredHost);
+        using var rejected = await PostAsync(expired, "password", input);
+        Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+        Assert.Equal("pilot_password_link_invalid", (await ReadJsonAsync(rejected)).GetProperty("code").GetString());
+        await LoginAsync(client, account.Email);
+
+        using var accepted = await PostAsync(client, "password", input);
+        Assert.Equal(HttpStatusCode.NoContent, accepted.StatusCode);
+        await LoginAsync(client, account.Email, password: input.password);
+    }
+
     [Theory]
     [InlineData("/karne/")]
     [InlineData("/Karne")]
@@ -269,7 +293,7 @@ public sealed class PilotAccessTests(PilotPostgresFixture fixture) : IClassFixtu
         Assert.Equal(collected, record.GetProperty("collected").GetString());
     }
 
-    private WebApplicationFactory<Program> CreateHost(PilotClock? clock = null)
+    private WebApplicationFactory<Program> CreateHost(PilotClock? clock = null, TimeSpan? passwordProofLifetime = null)
     {
         clock ??= new PilotClock();
         return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -280,6 +304,8 @@ public sealed class PilotAccessTests(PilotPostgresFixture fixture) : IClassFixtu
             {
                 services.AddSingleton<TimeProvider>(clock);
                 services.ConfigureApplicationCookie(options => options.TimeProvider = clock);
+                if (passwordProofLifetime is { } lifetime)
+                    services.PostConfigure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = lifetime);
             });
         });
     }
