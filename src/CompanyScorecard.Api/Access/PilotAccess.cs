@@ -32,6 +32,8 @@ public static class PilotAccess
             var connectionString = services.GetRequiredService<IConfiguration>().GetConnectionString(identityConnection)
                 ?? throw new InvalidOperationException($"ConnectionStrings:{identityConnection} is required.");
             options.UseNpgsql(connectionString);
+            if (!operatorMode)
+                options.AddInterceptors(PilotIdentityWebWrites.Instance);
         });
         builder.Services.AddIdentityCore<PilotUser>(options =>
         {

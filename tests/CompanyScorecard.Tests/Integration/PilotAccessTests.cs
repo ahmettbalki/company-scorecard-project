@@ -207,6 +207,31 @@ public sealed class PilotAccessTests(PilotPostgresFixture fixture) : IClassFixtu
         await LoginAsync(client, account.Email, password: replacement);
     }
 
+    [Fact]
+    public async Task WebIdentityCanWriteCredentialsAndCannotWriteMembership()
+    {
+        await using var host = CreateHost();
+        using var client = NewClient(host);
+        var account = await CreateAccountAsync(client, fixture.AtlasId, "Owner");
+        await LoginAsync(client, account.Email);
+
+        await using var database = new NpgsqlConnection(fixture.Identity);
+        await database.OpenAsync(Cancellation);
+        await using var command = new NpgsqlCommand("""
+            SELECT column_name, has_column_privilege(current_user, 'pilot_identity."AspNetUsers"', column_name, 'UPDATE')
+            FROM unnest(ARRAY['OrganizationId', 'Role', 'MembershipActive', 'PasswordHash', 'AccessFailedCount']) AS checked_columns(column_name)
+            """, database);
+        await using var rows = await command.ExecuteReaderAsync(Cancellation);
+        var permissions = new Dictionary<string, bool>();
+        while (await rows.ReadAsync(Cancellation))
+            permissions.Add(rows.GetString(0), rows.GetBoolean(1));
+        Assert.False(permissions["OrganizationId"]);
+        Assert.False(permissions["Role"]);
+        Assert.False(permissions["MembershipActive"]);
+        Assert.True(permissions["PasswordHash"]);
+        Assert.True(permissions["AccessFailedCount"]);
+    }
+
     private WebApplicationFactory<Program> CreateHost(PilotClock? clock = null)
     {
         clock ??= new PilotClock();
