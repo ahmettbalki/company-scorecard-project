@@ -10,10 +10,12 @@ Requirements must describe BEHAVIOR — no technical solutions (no endpoints, ta
 Acceptance criteria: each line independently testable; cover the happy path, boundaries,
 empty states, invalid inputs, and authorization. Constraints include explicit OUT OF SCOPE
 items, and `Sensitive area: <name>` when the work touches one (docs/domain.md).
-User experience: fill flow, states, design link and accessibility, or "none — no user interface".
-Every listed state gets a criterion. Never invent visuals. Ask for a link to a fixed version of
-the design (or a dated export), so verification compares against what was approved; a design
-that changes later is a spec change (R-08).
+User experience: fill flow, states and accessibility, or "none — no user interface".
+For each feature, record the fixed brief reference and the spec-linked mockup from
+docs/conventions.md, "Mockup and spec references". Show the Codex preview at approval.
+Base the mockup on the relevant brief example and show the affected flow for work with no new UI.
+Every listed UI state gets a criterion. Verification compares against the approved mockup version.
+A design that changes later is a spec change (R-08).
 Write in the docs language (AGENTS.md, Language); field labels and Status values stay English.
 
 Then run a SELF-CRITIQUE pass as a hostile reader: which questions would a developer still have?

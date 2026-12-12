@@ -10,7 +10,7 @@
   <!-- Open questions: [NEEDS CLARIFICATION: <question>] where the answer will go, as in TEMPLATE.md;
        none may be left at approval. -->
 - Source: <!-- MANDATORY — the work item key (ticket / issue / request id). No key, no mini-spec. -->
-- Design: <!-- UI change only — link to the new design (and the states it changes); never a copy in the repo. -->
+- Design: <!-- For feature changes, link the brief screen and the versioned spec mockup. Show the Codex preview at approval. See docs/conventions.md, Mockup and spec references. -->
 - Supersedes: <!-- optional — <NNNN>/AC-x of the shipped spec whose behavior this replaces. specs/done/ is never edited. -->
 
 ## Intent

@@ -21,8 +21,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # The bootstrap workflow may add toolchain setup steps here (e.g. setup-java, setup-node)
-      # to match the commands it writes into scripts/check.conf.
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        if: hashFiles('global.json') != ''
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        if: hashFiles('src/web/package-lock.json') != ''
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/web/package-lock.json
+      - name: Install scorecard web dependencies and Chromium
+        if: hashFiles('src/web/package-lock.json') != ''
+        working-directory: src/web
+        run: |
+          npm ci --no-audit --no-fund
+          npm exec -- playwright install --with-deps chromium
+      - name: Check profile prerequisites
+        if: hashFiles('src/web/package-lock.json') != ''
+        run: ./scripts/doctor --strict
       # --fast is for the inner loop only; CI always runs the full contract (docs/testing.md).
       - name: Verification contract
         run: |
@@ -30,6 +49,21 @@ jobs:
             ./scripts/check
           else
             echo "scripts/check.conf not present yet (pre-bootstrap) — skipping."
+          fi
+      - name: Verify profile timing and process cleanup
+        if: hashFiles('src/web/package-lock.json') != ''
+        env:
+          CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_NAME" != main ]; then
+            CHECK_BASE=$(git merge-base HEAD origin/main)
+          elif [ -z "$CHECK_BASE" ] || ! git cat-file -e "$CHECK_BASE^{commit}" 2>/dev/null; then
+            CHECK_BASE=$(git merge-base HEAD origin/main)
+          fi
+          if ! git diff --quiet "$CHECK_BASE" HEAD -- scripts/check.conf; then
+            ./scripts/check --fast
+            ./scripts/residue --fast
+            ./scripts/residue
           fi
 
   extension:

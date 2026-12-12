@@ -1,0 +1,98 @@
+:root {
+  color-scheme: light dark;
+  color: light-dark(#172237, #e8eef9);
+  background: light-dark(#f7f9fc, #0f1725);
+  font: 400 14px/1.45 "Segoe UI", system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; padding: clamp(8px, 4vw, 32px); }
+
+.scorecard-window {
+  container-type: inline-size;
+  width: min(100%, 610px);
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid light-dark(#cfd9e7, #384b6a);
+  border-radius: 12px;
+  background: light-dark(#edf2f9, #172439);
+  box-shadow: 0 10px 32px light-dark(#24364f17, #030a1959);
+}
+
+.scorecard-chrome {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 12px 22px;
+  background: #101827;
+  color: #edf4ff;
+  font-size: 13px;
+}
+
+.brand { font-weight: 700; letter-spacing: .035em; }
+.brand span { color: #79b8ff; }
+.period { color: #ceddf4; white-space: nowrap; }
+.scorecard-body { padding: 22px; }
+h1 { margin: 0 0 14px; font-size: 22px; line-height: 1.2; }
+
+.scorecard-card {
+  min-height: 182px;
+  padding: 18px;
+  border-radius: 9px;
+  background: #111b2f;
+  color: #f4f7ff;
+}
+
+.scorecard-card h2 {
+  margin: 0 0 14px;
+  color: #aebfde;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 22px;
+  margin: 0 0 15px;
+}
+
+.metrics dt { margin-bottom: 3px; color: #c4d1e8; font-size: 12px; }
+.metrics dd {
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.12;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.metrics .missing-target { font-size: 15px; line-height: 1.35; }
+
+.progress-label { margin: 0 0 7px; color: #9bc9ff; font-size: 13px; }
+.progress-track { height: 7px; overflow: hidden; border-radius: 8px; background: #304260; }
+.progress-track span { display: block; height: 100%; border-radius: inherit; background: #5da5ff; }
+.status { margin: 0 0 12px; }
+[role="alert"] { color: #ffd1ca; }
+
+.scorecard-card button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #9bc9ff;
+  border-radius: 6px;
+  background: #263d60;
+  color: #f5faff;
+  font: inherit;
+  font-weight: 600;
+}
+.scorecard-card button:focus-visible { outline: 2px solid #a5ceff; outline-offset: 2px; }
+
+@container (max-width: 370px) {
+  .scorecard-chrome { padding-inline: 14px; }
+  .scorecard-body, .scorecard-card { padding: 14px; }
+  .metrics { gap: 8px 12px; }
+  .metrics dd { font-size: 21px; }
+}

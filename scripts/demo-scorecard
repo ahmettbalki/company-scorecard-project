@@ -1,0 +1,117 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+mode=${1:---serve}
+case "$mode" in
+  --serve) environment=Development ;;
+  --test-browser) environment=Testing ;;
+  *) echo "usage: scripts/demo-scorecard [--serve|--test-browser]" >&2; exit 2 ;;
+esac
+
+if [ "$mode" = --test-browser ] && ! command -v setsid >/dev/null 2>&1; then
+  echo "The browser check needs the Linux setsid utility to isolate and stop its process group." >&2
+  exit 1
+fi
+
+api="$root/src/CompanyScorecard.Api/bin/Debug/net10.0/CompanyScorecard.Api.dll"
+web="$root/src/web/dist"
+schema="$root/src/CompanyScorecard.Api/Demo/Database"
+if [ ! -f "$api" ] || [ ! -f "$web/index.html" ]; then
+  echo "Build the API and web application before starting the demo." >&2
+  exit 1
+fi
+
+run_dir=$(mktemp -d)
+container=
+api_pid=
+browser_pid=
+
+stop_browser() {
+  [ -n "$browser_pid" ] || return 0
+  kill -TERM "-$browser_pid" 2>/dev/null || kill -TERM "$browser_pid" 2>/dev/null || :
+  waits=0
+  while kill -0 "-$browser_pid" 2>/dev/null; do
+    if [ "$waits" -ge 10 ]; then
+      kill -KILL "-$browser_pid" 2>/dev/null || :
+      break
+    fi
+    waits=$((waits + 1))
+    sleep 1
+  done
+  wait "$browser_pid" 2>/dev/null || :
+}
+
+cleanup() {
+  trap '' INT TERM
+  stop_browser
+  if [ -n "$api_pid" ]; then
+    kill "$api_pid" 2>/dev/null || :
+    wait "$api_pid" 2>/dev/null || :
+  fi
+  if [ -n "$container" ]; then docker rm -f "$container" >/dev/null 2>&1 || :; fi
+  rm -f "$run_dir/address" "$run_dir/api.log"
+  rmdir "$run_dir"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+password() { od -An -N24 -tx1 /dev/urandom | tr -d ' \n'; }
+owner_password=$(password)
+reader_password=$(password)
+container=$(POSTGRES_PASSWORD="$owner_password" docker run --rm --detach --publish 127.0.0.1::5432 \
+  --env POSTGRES_DB=scorecard --env POSTGRES_USER=scorecard_owner --env POSTGRES_PASSWORD postgres:18)
+
+if [ "$mode" = --test-browser ] && [ -n "${SCORECARD_INTERRUPT_PROBE_DIR:-}" ]; then
+  printf '%s\n' "$container" > "$SCORECARD_INTERRUPT_PROBE_DIR/container"
+fi
+
+attempt=0
+until docker exec "$container" pg_isready -h 127.0.0.1 -U scorecard_owner -d scorecard >/dev/null 2>&1; do
+  attempt=$((attempt + 1))
+  if [ "$attempt" -ge 45 ]; then echo "Demo PostgreSQL did not become ready." >&2; exit 1; fi
+  sleep 1
+done
+
+{
+  printf '%s\n' '\getenv reader_password SCORECARD_READER_PASSWORD' \
+    "SELECT set_config('scorecard.reader_password', :'reader_password', false) IS NOT NULL AS configured \gset"
+  cat "$schema/001-schema.sql" "$schema/002-seed.sql"
+} | SCORECARD_READER_PASSWORD="$reader_password" docker exec -i --env SCORECARD_READER_PASSWORD \
+  "$container" psql -Xq --dbname scorecard --username scorecard_owner --set ON_ERROR_STOP=1 --single-transaction
+
+binding=$(docker port "$container" 5432/tcp)
+port=${binding##*:}
+# Native dotnet needs native absolute paths when this script is run under Git Bash.
+native_path() {
+  if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s\n' "$1"; fi
+}
+ConnectionStrings__Scorecard="Host=127.0.0.1;Port=$port;Database=scorecard;Username=scorecard_reader;Password=$reader_password;SSL Mode=Disable" \
+  ASPNETCORE_ENVIRONMENT="$environment" DOTNET_ENVIRONMENT="$environment" Demo__Enabled=true \
+  Demo__WebRoot="$(native_path "$web")" Demo__AddressFile="$(native_path "$run_dir/address")" \
+  dotnet "$(native_path "$api")" >"$run_dir/api.log" 2>&1 &
+api_pid=$!
+
+attempt=0
+while [ ! -s "$run_dir/address" ]; do
+  attempt=$((attempt + 1))
+  if ! kill -0 "$api_pid" 2>/dev/null || [ "$attempt" -ge 30 ]; then
+    echo "The local demo API did not become ready." >&2
+    exit 1
+  fi
+  sleep 1
+done
+url=$(cat "$run_dir/address")
+case "$mode" in
+  --serve) printf 'Şirket Karnesi: %s\n' "$url"; wait "$api_pid" ;;
+  --test-browser)
+    (
+      cd "$root/src/web"
+      SCORECARD_DEMO_URL="$url" exec setsid node ./node_modules/@playwright/test/cli.js test \
+        --project=chromium --workers=1 --retries=0
+    ) &
+    browser_pid=$!
+    wait "$browser_pid"
+    ;;
+esac

@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/CompanyScorecard.Api/CompanyScorecard.Api.csproj" />
+  <Project Path="tests/CompanyScorecard.Tests/CompanyScorecard.Tests.csproj" />
+</Solution>

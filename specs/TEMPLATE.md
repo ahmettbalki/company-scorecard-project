@@ -30,8 +30,10 @@ what is deliberately NOT being done. Decisions from clarifying questions are fol
      not visual polish:
      - Flow: the steps a user takes, entry point → outcome.
      - States: every state of each screen — empty, loading, error, success, no permission.
-     - Design reference: a link to the design (file / frame / version), never a copy in the repo
-       (docs/testing.md, Evidence policy). No design → "none — the flow above is the design".
+     - Brief reference: a fixed brief version and the relevant page or screen.
+     - Mockup: link the feature mockup under specs/mockups/ and show its Codex preview at spec approval.
+       For features without a new UI, depict the affected user flow. See docs/conventions.md,
+       Mockup and spec references. Keep verification captures outside the repo (docs/testing.md).
      - Accessibility: keyboard path, labels, contrast expectations.
      Every state listed here gets an acceptance criterion below. -->
 

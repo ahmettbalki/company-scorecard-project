@@ -7,6 +7,13 @@
 - Kod tanımlayıcıları İngilizce alan sözlüğünü izler. Dal adları ve Conventional Commits mesajları İngilizcedir.
 - Ajanın devir açıklamaları Türkçe yazılır. Komut adları, dosya yolları ve protokol alanları olduğu gibi kullanılır.
 
+## Mockup and spec references
+
+- Her özellik spec'i [Şirket Karnesi Alan Tanım Dokümanı v1.0](https://github.com/ahmettbalki/company-scorecard-project/blob/2968e3758e6dd486b982c0816a62f5b157824d15/sirket-karnesi-domain-brief.pdf) içindeki ilgili ekranı ve sayfayı referans gösterir. Briefte ayrı bir örneği olmayan özellikler, en yakın ekranın görsel dilini ve bilgi sırasını izler.
+- Spec onayına ilgili ekranı, akışı ve kullanıcıya görünen durumları gösteren, spec numarasıyla ilişkilendirilmiş bir mockup eşlik eder. Doğrudan ekranı olmayan özelliklerde mockup, değişikliğin etkilediği mevcut kullanıcı akışını gösterir.
+- Mockup kaynağı `specs/mockups/<NNNN>-<name>.html` yolunda tutulur. Spec, brief referansı ve mockup bağlantısını User experience bölümünde, mini-spec ise Design alanında taşır. Bağlı mockup Codex'te etkileşimli önizleme olarak gösterilir.
+- Onaylanan mockup ilgili spec'in tasarım referansıdır. Görsel doğrulama bu sürüm ve spec'te listelenen durumlarla yapılır. Daha sonra onaylanacak tasarım değişiklikleri ilgili yeni spec'e ve mockup'a bağlanır.
+
 ## Language & framework versions
 
 | Bileşen | Sürüm serisi |

@@ -1,5 +1,26 @@
 # ANEW — AI Native Engineering Workspace
 
+## Şirket Karnesi örnek karne
+
+.NET 10 SDK, Node.js 24 ve npm 11 ile bağımlılıkları hazırlayıp hızlı profili çalıştırın.
+Windows'ta depo betiklerini Git Bash üzerinden çalıştırın.
+
+```sh
+npm --prefix src/web ci --no-audit --no-fund
+./scripts/check --fast
+```
+
+Docker'ın Linux motoru çalışırken aşağıdaki komut, örnek PostgreSQL verisini ve yerel uygulamayı
+başlatır. Komutun yazdığı loopback adresini tarayıcıda açın. Oturumu kapatmak için Ctrl+C kullanın.
+
+```sh
+sh ./scripts/demo-scorecard --serve
+```
+
+Tam profil, Docker ve `setsid` bulunan bir Linux ortamında çalışır. Chromium'u `src/web`
+dizininde `npm exec -- playwright install chromium` ile kurup depo kökünde `./scripts/check`
+çalıştırın. GitHub Actions, PostgreSQL ve Chromium içeren tam profili kurup çalıştırır.
+
 **A general-purpose, technology-agnostic bootstrap for building software with AI — under control.**
 
 > It doesn't matter what you're building. ANEW gives you a starting environment where context,
