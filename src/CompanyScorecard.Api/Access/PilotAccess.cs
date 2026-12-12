@@ -1,6 +1,8 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -14,15 +16,23 @@ public static class PilotAccess
     public static void AddPilotAccess(this WebApplicationBuilder builder, bool operatorMode)
     {
         var identityConnection = operatorMode ? "PilotOperator" : "PilotIdentity";
-        var connectionString = builder.Configuration.GetConnectionString(identityConnection)
-            ?? throw new InvalidOperationException($"ConnectionStrings:{identityConnection} is required.");
-        var keyDirectory = builder.Configuration["Pilot:KeyDirectory"]
-            ?? throw new InvalidOperationException("Pilot:KeyDirectory is required.");
-
-        builder.Services.AddDataProtection()
-            .SetApplicationName("CompanyScorecard.Pilot")
-            .PersistKeysToFileSystem(new DirectoryInfo(keyDirectory));
-        builder.Services.AddDbContext<PilotIdentityContext>(options => options.UseNpgsql(connectionString));
+        builder.Services.AddDataProtection().SetApplicationName("CompanyScorecard.Pilot");
+        builder.Services.AddOptions<KeyManagementOptions>().Configure<IConfiguration, ILoggerFactory>(
+            (options, configuration, loggerFactory) =>
+            {
+                if (operatorMode || configuration.GetValue<bool>("Pilot:Enabled"))
+                {
+                    var directory = configuration["Pilot:KeyDirectory"]
+                        ?? throw new InvalidOperationException("Pilot:KeyDirectory is required.");
+                    options.XmlRepository = new FileSystemXmlRepository(new DirectoryInfo(directory), loggerFactory);
+                }
+            });
+        builder.Services.AddDbContext<PilotIdentityContext>((services, options) =>
+        {
+            var connectionString = services.GetRequiredService<IConfiguration>().GetConnectionString(identityConnection)
+                ?? throw new InvalidOperationException($"ConnectionStrings:{identityConnection} is required.");
+            options.UseNpgsql(connectionString);
+        });
         builder.Services.AddIdentityCore<PilotUser>(options =>
         {
             options.User.RequireUniqueEmail = true;

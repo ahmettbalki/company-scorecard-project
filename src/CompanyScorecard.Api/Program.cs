@@ -10,15 +10,10 @@ using System.Net;
 
 var operatorArgs = args.FirstOrDefault() == "pilot-admin" ? args[1..] : null;
 var builder = WebApplication.CreateBuilder(operatorArgs is null ? args : []);
-var pilotEnabled = builder.Configuration.GetValue<bool>("Pilot:Enabled");
-var demoEnabled = DemoAccess.IsEnabled(builder.Environment.EnvironmentName, builder.Configuration.GetValue<bool>("Demo:Enabled"));
-if (pilotEnabled && demoEnabled)
-    throw new InvalidOperationException("Pilot and demo cannot be enabled together.");
-if (pilotEnabled || operatorArgs is not null)
-    builder.AddPilotAccess(operatorArgs is not null);
+builder.AddPilotAccess(operatorArgs is not null);
 builder.WebHost.ConfigureKestrel(options =>
 {
-    if (demoEnabled)
+    if (DemoAccess.IsEnabled(builder.Environment.EnvironmentName, builder.Configuration.GetValue<bool>("Demo:Enabled")))
         options.Listen(IPAddress.Loopback, 0);
 });
 builder.Services.AddProblemDetails();
@@ -43,6 +38,15 @@ if (operatorArgs is not null)
     await app.DisposeAsync();
     return;
 }
+var pilotEnabled = app.Configuration.GetValue<bool>("Pilot:Enabled");
+var demoEnabled = DemoAccess.IsEnabled(app.Environment.EnvironmentName, app.Configuration.GetValue<bool>("Demo:Enabled"));
+if (pilotEnabled && demoEnabled)
+    throw new InvalidOperationException("Pilot and demo cannot be enabled together.");
+if (pilotEnabled && (string.IsNullOrWhiteSpace(app.Configuration["Pilot:KeyDirectory"])
+    || string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("PilotIdentity"))
+    || string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("Scorecard"))))
+    throw new InvalidOperationException("Pilot key storage and database connections are required.");
+
 app.UseExceptionHandler();
 
 if (demoEnabled)

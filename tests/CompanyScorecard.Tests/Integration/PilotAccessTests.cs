@@ -277,6 +277,7 @@ public sealed class PilotAccessTests(PilotPostgresFixture fixture) : IClassFixtu
     private static async Task<HttpResponseMessage> PostAsync(HttpClient client, string action, object input)
     {
         using var seed = await client.GetAsync("/api/pilot/csrf", Cancellation);
+        seed.EnsureSuccessStatusCode();
         var token = (await ReadJsonAsync(seed)).GetProperty("token").GetString();
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/pilot/" + action)
         {
