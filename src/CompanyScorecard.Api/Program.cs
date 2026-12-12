@@ -59,7 +59,10 @@ if (DemoAccess.IsEnabled(app.Environment.EnvironmentName, app.Configuration.GetV
         }
         catch (NpgsqlException)
         {
-            return Results.Problem(title: "Scorecard data is unavailable.", statusCode: 503);
+            return Results.Problem(
+                title: "Scorecard data is unavailable.",
+                statusCode: StatusCodes.Status503ServiceUnavailable,
+                extensions: new Dictionary<string, object?> { ["code"] = "scorecard_data_unavailable" });
         }
     });
 

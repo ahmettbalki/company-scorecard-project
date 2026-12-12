@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { fetchScorecard, type ScorecardData } from './scorecardClient';
+import { fetchScorecard, scorecardErrorMessage, type ScorecardData } from './scorecardClient';
 
-type ViewState = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; data: ScorecardData };
+type ViewState = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; data: ScorecardData };
 
 const integerFormat = new Intl.NumberFormat('tr-TR');
 const monthFormat = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -59,8 +59,8 @@ export function Scorecard() {
       (data) => {
         if (!controller.signal.aborted) setState({ kind: 'ready', data });
       },
-      () => {
-        if (!controller.signal.aborted) setState({ kind: 'error' });
+      (error: unknown) => {
+        if (!controller.signal.aborted) setState({ kind: 'error', message: scorecardErrorMessage(error) });
       },
     );
     return () => controller.abort();
@@ -82,7 +82,7 @@ export function Scorecard() {
           {state.kind === 'loading' && <p className="status" role="status">Karne yükleniyor…</p>}
           {state.kind === 'error' && (
             <div>
-              <p className="status" role="alert">Karne yüklenemedi.</p>
+              <p className="status" role="alert">{state.message}</p>
               <button type="button" onClick={() => {
                 setState({ kind: 'loading' });
                 setAttempt((previous) => previous + 1);

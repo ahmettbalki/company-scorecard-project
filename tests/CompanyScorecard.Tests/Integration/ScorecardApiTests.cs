@@ -60,6 +60,22 @@ public sealed class ScorecardApiTests(PostgresFixture fixture) : IClassFixture<P
     }
 
     [Fact]
+    public async Task UnavailableDatabaseReturnsStableProblemCode()
+    {
+        var unavailable = new NpgsqlConnectionStringBuilder(fixture.ReaderConnectionString)
+        {
+            Database = "missing_scorecard_test_database",
+        };
+        await using var host = CreateHost("Testing", unavailable.ConnectionString);
+        var response = await SendDemoRequestAsync(host, "/api/demo/scorecard", IPAddress.Loopback, "localhost");
+
+        Assert.Equal(StatusCodes.Status503ServiceUnavailable, response.Response.StatusCode);
+        using var problem = await JsonDocument.ParseAsync(
+            response.Response.Body, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.Equal("scorecard_data_unavailable", problem.RootElement.GetProperty("code").GetString());
+    }
+
+    [Fact]
     public async Task ProductionDoesNotExposeDemo()
     {
         await using var host = CreateHost("Production");
@@ -143,7 +159,7 @@ public sealed class ScorecardApiTests(PostgresFixture fixture) : IClassFixture<P
         Assert.Equal(25000m, await visibleCollection.ExecuteScalarAsync(cancellationToken));
     }
 
-    private WebApplicationFactory<Program> CreateHost(string environment) =>
+    private WebApplicationFactory<Program> CreateHost(string environment, string? connectionString = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment(environment);
@@ -152,7 +168,7 @@ public sealed class ScorecardApiTests(PostgresFixture fixture) : IClassFixture<P
                 {
                     ["Demo:Enabled"] = "true",
                     ["Demo:WebRoot"] = fixture.WebRoot,
-                    ["ConnectionStrings:Scorecard"] = fixture.ReaderConnectionString,
+                    ["ConnectionStrings:Scorecard"] = connectionString ?? fixture.ReaderConnectionString,
                 }));
         });
 

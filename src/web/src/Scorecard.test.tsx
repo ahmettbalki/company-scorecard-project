@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Scorecard } from './Scorecard';
-import type { ScorecardData } from './scorecardClient';
+import { fetchScorecard, type ScorecardData } from './scorecardClient';
 
 const december: ScorecardData = {
   period: '2026-12',
@@ -78,5 +78,18 @@ describe('scorecard', () => {
     expect(await screen.findByText('25.000 TL')).toBeDefined();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('maps the stable API failure code to the Turkish alert', async () => {
+    const code = 'scorecard_data_unavailable';
+    const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(new Response(
+      JSON.stringify({ code, title: 'Scorecard data is unavailable.' }), { status: 503 },
+    )));
+    renderScorecard(fetchMock);
+
+    await expect(fetchScorecard(new AbortController().signal))
+      .rejects.toMatchObject({ code, message: 'Karne yüklenemedi.' });
+    expect((await screen.findByRole('alert')).textContent).toBe('Karne yüklenemedi.');
+    expect(screen.queryByText('Scorecard data is unavailable.')).toBeNull();
   });
 });

@@ -7,6 +7,20 @@ export interface ScorecardData {
 }
 
 const decimal = /^\d+(?:\.\d+)?$/;
+const defaultFailure = 'Karne yüklenemedi.';
+const problemMessages = new Map([
+  ['scorecard_data_unavailable', 'Karne yüklenemedi.'],
+]);
+
+class ScorecardRequestError extends Error {
+  constructor(readonly code: string | undefined) {
+    super(problemMessages.get(code ?? '') ?? defaultFailure);
+  }
+}
+
+export function scorecardErrorMessage(error: unknown): string {
+  return error instanceof ScorecardRequestError ? error.message : defaultFailure;
+}
 
 function isDecimal(value: unknown): value is string {
   return typeof value === 'string' && decimal.test(value);
@@ -25,7 +39,13 @@ function isScorecardData(value: unknown): value is ScorecardData {
 
 export async function fetchScorecard(signal: AbortSignal): Promise<ScorecardData> {
   const response = await fetch('/api/demo/scorecard', { signal });
-  if (!response.ok) throw new Error('The scorecard could not be loaded.');
+  if (!response.ok) {
+    const problem: unknown = await response.json().catch(() => null);
+    const code = problem && typeof problem === 'object' && 'code' in problem && typeof problem.code === 'string'
+      ? problem.code
+      : undefined;
+    throw new ScorecardRequestError(code);
+  }
 
   const data: unknown = await response.json();
   if (!isScorecardData(data)) throw new Error('The scorecard response is invalid.');
