@@ -128,7 +128,7 @@ it('validates Turkish amounts without rounding', async () => {
   requests(() => targetFixture(), write);
   render(<MonthlyTargets scope="atlas-owner" onAccessError={ignoreAccessError} />);
   await screen.findByLabelText('Aylık hedef (TL)');
-  for (const input of ['', '-1', '1.250,501', '1000000000000000', '1,2,3']) {
+  for (const input of ['', '-1', '1.250,501', '1000000000000000', '1,2,3', '0000000000000001', '0'.repeat(28) + '1']) {
     editAmount(input);
     fireEvent.click(save());
     expect(amount().getAttribute('aria-invalid')).toBe('true');

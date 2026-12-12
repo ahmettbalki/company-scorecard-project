@@ -15,10 +15,10 @@ function formatAmount(value: string, minorUnits: number | null) {
 
 function parseInput(text: string, minorUnits: number) {
   const value = text.trim();
-  if (!/^(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)(?:,[0-9]+)?$/.test(value)) return null;
+  if (value.length > 24 || !/^(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)(?:,[0-9]+)?$/.test(value)) return null;
   const [whole, fractional = ''] = value.replaceAll('.', '').split(',');
+  if (whole.length > 15 || fractional.length > minorUnits) return null;
   const amount = whole.replace(/^0+(?=[0-9])/, '');
-  if (amount.length > 15 || fractional.length > minorUnits) return null;
   return fractional ? amount + '.' + fractional : amount;
 }
 
@@ -171,7 +171,7 @@ export function MonthlyTargets({ scope, onAccessError }: { scope: string; onAcce
               <form className="target-form" noValidate onSubmit={(event) => { void submit(event); }}>
                 <label htmlFor="target-amount">Aylık hedef ({currencyLabel})</label>
                 <div className="target-form-row">
-                  <input id="target-amount" ref={input} inputMode="decimal" value={draft} maxLength={28}
+                  <input id="target-amount" ref={input} inputMode="decimal" value={draft}
                     disabled={saveState === 'saving'}
                     aria-invalid={Boolean(fieldError)} aria-describedby={fieldError ? 'target-amount-error' : undefined}
                     onChange={(event) => {

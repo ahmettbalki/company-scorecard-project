@@ -169,6 +169,12 @@ test('shows seeded revenue at mobile width and recovers from an error', async ({
       for (let index = 0; index < 6 && !(await amount.evaluate((field) => field === document.activeElement)); index += 1)
         await page.keyboard.press('Tab');
       await expect(amount).toBeFocused();
+      const pastedAmount = '0'.repeat(28) + '1';
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.insertText(pastedAmount);
+      await expect(amount).toHaveValue(pastedAmount);
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('alert')).toContainText('Kurum para birimine uygun');
       await page.keyboard.press('ControlOrMeta+A');
       await page.keyboard.insertText('1,234');
       await page.keyboard.press('Enter');
