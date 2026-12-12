@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Identity;
 
 namespace CompanyScorecard.Api.Access;
@@ -18,4 +20,7 @@ public sealed class PilotUser : IdentityUser<Guid>
 
     public bool CanReadScorecard => Role is PilotRole.Owner or PilotRole.Finance or PilotRole.Viewer;
     public bool CanManageTargets => Role is PilotRole.Owner;
+
+    public string TargetScope() => Convert.ToHexString(SHA256.HashData(
+        Encoding.UTF8.GetBytes($"{OrganizationId:N}:{Id:N}:{SecurityStamp}")));
 }

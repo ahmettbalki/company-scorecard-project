@@ -41,7 +41,7 @@ afterEach(() => {
 describe('pilot access', () => {
   it('offers the target screen to owners on the scorecard', async () => {
     requests({
-      session: () => json({ canReadScorecard: true, canManageTargets: true }),
+      session: () => json({ canReadScorecard: true, canManageTargets: true, targetScope: 'atlas-owner' }),
       scorecard: () => json(scorecard),
     });
     render(<PilotApp />);
@@ -59,7 +59,7 @@ describe('pilot access', () => {
 
   it.each([401, 403])('drops visible targets after access is lost (%s)', async (status) => {
     requests({
-      session: () => json({ canReadScorecard: true, canManageTargets: true }),
+      session: () => json({ canReadScorecard: true, canManageTargets: true, targetScope: 'atlas-owner' }),
       targets: () => json({
         organization: 'Atlas Atölye', period: '2026-12', currency: 'TRY', timeZone: 'Europe/Istanbul',
         minorUnits: 2, target: '100000', revision: '1', previousYearCollected: '82500',
@@ -77,6 +77,32 @@ describe('pilot access', () => {
     })).toBeDefined();
     expect(screen.queryByText('owner@pilot.test')).toBeNull();
     expect(screen.queryByLabelText('Aylık hedef (TL)')).toBeNull();
+  });
+
+  it('rechecks the session and clears an open form after scope changes', async () => {
+    const session = vi.fn()
+      .mockImplementationOnce(() => json({ canReadScorecard: true, canManageTargets: true, targetScope: 'atlas-owner' }))
+      .mockImplementation(() => json({ canReadScorecard: true, canManageTargets: true, targetScope: 'deniz-owner' }));
+    const targets = (init?: RequestInit) => {
+      const scope = new Headers(init?.headers).get('X-Pilot-Target-Scope');
+      return json({
+        organization: scope === 'atlas-owner' ? 'Atlas Atölye' : 'Deniz Atölye', period: '2026-12',
+        currency: 'TRY', timeZone: 'Europe/Istanbul', minorUnits: 2, target: null, revision: null,
+        previousYearCollected: null, history: [],
+      });
+    };
+    const write = vi.fn(() => json({ code: 'pilot_target_scope_changed' }, 403));
+    const fetch = requests({ session, targets, '2026-12': write });
+    render(<PilotApp view="targets" />);
+    expect(await screen.findByText('Atlas Atölye')).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Aylık hedef (TL)'), { target: { value: '50.000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByText('Deniz Atölye')).toBeDefined();
+    expect(screen.queryByText('Atlas Atölye')).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>('Aylık hedef (TL)').value).toBe('');
+    expect(write).toHaveBeenCalledTimes(1);
+    const saveRequest = fetch.mock.calls.find(([url]) => url.endsWith('/targets/2026-12'));
+    expect(new Headers(saveRequest?.[1]?.headers).get('X-Pilot-Target-Scope')).toBe('atlas-owner');
   });
 
   it('validates fields and prevents duplicate submission while signing in', async () => {

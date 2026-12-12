@@ -123,6 +123,7 @@ public static class PilotEndpoints
     {
         canReadScorecard = user.CanReadScorecard,
         canManageTargets = targetsEnabled && user.CanManageTargets,
+        targetScope = targetsEnabled && user.CanManageTargets ? user.TargetScope() : null,
     });
 
     private sealed record LoginInput(string? Email, string? Password);

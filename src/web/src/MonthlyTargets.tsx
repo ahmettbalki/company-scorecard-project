@@ -30,7 +30,7 @@ function changeTimeFormatter(timeZone: string) {
   }
 }
 
-export function MonthlyTargets({ onAccessError }: { onAccessError: (error: unknown) => boolean }) {
+export function MonthlyTargets({ scope, onAccessError }: { scope: string; onAccessError: (error: unknown) => boolean }) {
   const [period, setPeriod] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
@@ -45,7 +45,7 @@ export function MonthlyTargets({ onAccessError }: { onAccessError: (error: unkno
     if (period === '') return;
     const controller = new AbortController();
     loadRequest.current = controller;
-    void fetchPilotTargets(period, controller.signal).then((data) => {
+    void fetchPilotTargets(period, scope, controller.signal).then((data) => {
       if (controller.signal.aborted) return;
       setDraft(data.target === null ? '' : formatAmount(data.target, data.minorUnits));
       setState({ kind: 'ready', data });
@@ -53,7 +53,7 @@ export function MonthlyTargets({ onAccessError }: { onAccessError: (error: unkno
       if (!controller.signal.aborted && !onAccessError(error)) setState({ kind: 'error' });
     });
     return () => controller.abort();
-  }, [period, attempt, onAccessError]);
+  }, [period, attempt, scope, onAccessError]);
 
   useEffect(() => () => saveRequest.current?.abort(), []);
 
@@ -97,7 +97,7 @@ export function MonthlyTargets({ onAccessError }: { onAccessError: (error: unkno
     saveRequest.current = controller;
     setSaveState('saving');
     try {
-      await savePilotTarget(data.period, amount, data.revision, controller.signal);
+      await savePilotTarget(data.period, amount, data.revision, scope, controller.signal);
       if (controller.signal.aborted) return;
       setSaveState('saved');
       reload(data.period);

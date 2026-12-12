@@ -288,6 +288,38 @@ public sealed class PilotMonthlyTargetTests(PilotPostgresFixture fixture) : ICla
     }
 
     [Fact]
+    public async Task RejectsAnOpenFormAfterTheAuthenticatedAccountChanges()
+    {
+        await using var host = CreateHost();
+        using var browser = NewClient(host);
+        await LoginAsync(browser, fixture.AtlasId);
+        var originalScope = Assert.Single(browser.DefaultRequestHeaders.GetValues("X-Pilot-Target-Scope"));
+        const string period = "2032-09";
+        Assert.Null(Text(await TargetAsync(browser, period), "revision"));
+
+        await LoginAsync(browser, fixture.DenizId);
+        var currentScope = Assert.Single(browser.DefaultRequestHeaders.GetValues("X-Pilot-Target-Scope"));
+        Assert.NotEqual(originalScope, currentScope);
+        browser.DefaultRequestHeaders.Remove("X-Pilot-Target-Scope");
+        browser.DefaultRequestHeaders.Add("X-Pilot-Target-Scope", originalScope);
+
+        using var staleRead = await browser.GetAsync(TargetPath + "?period=" + period, Cancellation);
+        Assert.Equal(HttpStatusCode.Forbidden, staleRead.StatusCode);
+        Assert.Equal("pilot_target_scope_changed", Text(await JsonAsync(staleRead), "code"));
+        using var staleWrite = await WriteAsync(browser, period, "100", null);
+        Assert.Equal(HttpStatusCode.Forbidden, staleWrite.StatusCode);
+        Assert.Equal("pilot_target_scope_changed", Text(await JsonAsync(staleWrite), "code"));
+
+        browser.DefaultRequestHeaders.Remove("X-Pilot-Target-Scope");
+        browser.DefaultRequestHeaders.Add("X-Pilot-Target-Scope", currentScope);
+        var current = await TargetAsync(browser, period);
+        Assert.Null(Text(current, "target"));
+        Assert.Empty(current.GetProperty("history").EnumerateArray());
+        await AssertWriteAsync(browser, period, "200", null);
+        Assert.Equal("200", Text(await TargetAsync(browser, period), "target"));
+    }
+
+    [Fact]
     public async Task UpdatesTheCurrentScorecardFromTheSavedTarget()
     {
         await using var host = CreateHost();
@@ -345,9 +377,22 @@ public sealed class PilotMonthlyTargetTests(PilotPostgresFixture fixture) : ICla
         using var login = await SendAsync(client, HttpMethod.Post, "/api/pilot/login",
             new { email, password = PilotPostgresFixture.InitialPassword });
         Assert.Equal(HttpStatusCode.OK, login.StatusCode);
-        Assert.Equal(enableTargets && role == "Owner", (await JsonAsync(login)).GetProperty("canManageTargets").GetBoolean());
+        var expected = enableTargets && role == "Owner";
+        var capabilities = await JsonAsync(login);
+        Assert.Equal(expected, capabilities.GetProperty("canManageTargets").GetBoolean());
+        var scope = Text(capabilities, "targetScope");
+        client.DefaultRequestHeaders.Remove("X-Pilot-Target-Scope");
+        if (expected)
+        {
+            Assert.NotNull(scope);
+            client.DefaultRequestHeaders.Add("X-Pilot-Target-Scope", scope);
+        }
+        else
+            Assert.Null(scope);
         using var session = await client.GetAsync("/api/pilot/session", Cancellation);
-        Assert.Equal(enableTargets && role == "Owner", (await JsonAsync(session)).GetProperty("canManageTargets").GetBoolean());
+        var currentSession = await JsonAsync(session);
+        Assert.Equal(expected, currentSession.GetProperty("canManageTargets").GetBoolean());
+        Assert.Equal(scope, Text(currentSession, "targetScope"));
         return (id, email);
     }
 

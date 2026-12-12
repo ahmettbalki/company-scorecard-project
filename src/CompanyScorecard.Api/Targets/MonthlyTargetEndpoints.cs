@@ -13,6 +13,14 @@ public static class MonthlyTargetEndpoints
             .RequireAssertion(context => context.Resource is HttpContext http
                 && http.User.Identity?.IsAuthenticated == true
                 && PilotAccess.Member(http).CanManageTargets));
+        targets.AddEndpointFilter((invocation, next) =>
+        {
+            var context = invocation.HttpContext;
+            var scope = context.Request.Headers["X-Pilot-Target-Scope"];
+            return scope.Count == 1 && string.Equals(scope[0], PilotAccess.Member(context).TargetScope(), StringComparison.Ordinal)
+                ? next(invocation)
+                : ValueTask.FromResult<object?>(Problem(403, "pilot_target_scope_changed"));
+        });
         targets.MapGet("", ReadAsync);
         targets.MapPut("/{period}", SaveAsync).AddEndpointFilter(PilotEndpoints.ValidateCsrfAsync);
     }

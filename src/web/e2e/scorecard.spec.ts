@@ -46,7 +46,9 @@ test('shows seeded revenue at mobile width and recovers from an error', async ({
       const path = new URL(route.request().url()).pathname;
       switch (path) {
         case '/api/pilot/session':
-          await route.fulfill(signedIn ? { json: { canReadScorecard: true, canManageTargets: targetOwner } } : { status: 401 });
+          await route.fulfill(signedIn ? { json: {
+            canReadScorecard: true, canManageTargets: targetOwner, targetScope: targetOwner ? 'atlas-owner' : null,
+          } } : { status: 401 });
           break;
         case '/api/pilot/csrf':
           await route.fulfill({ json: { token: 'pilot-browser-test' } });
@@ -69,6 +71,7 @@ test('shows seeded revenue at mobile width and recovers from an error', async ({
           });
           break;
         case '/api/pilot/targets': {
+          expect(route.request().headers()['x-pilot-target-scope']).toBe('atlas-owner');
           const period = new URL(route.request().url()).searchParams.get('period') ?? '2026-12';
           const current = period === '2026-12';
           await route.fulfill({ json: {
@@ -84,6 +87,7 @@ test('shows seeded revenue at mobile width and recovers from an error', async ({
         case '/api/pilot/targets/2026-12':
           expect(route.request().method()).toBe('PUT');
           expect(route.request().headers()['x-csrf-token']).toBe('pilot-browser-test');
+          expect(route.request().headers()['x-pilot-target-scope']).toBe('atlas-owner');
           expect(route.request().postDataJSON()).toEqual({ amount: '50000', expectedRevision: '1' });
           target = '50000';
           revision = '2';

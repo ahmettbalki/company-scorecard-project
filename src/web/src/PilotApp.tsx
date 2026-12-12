@@ -198,7 +198,7 @@ export function PilotApp({ passwordLink, view = 'scorecard' }: {
       return true;
     }
     if (error.status === 403) {
-      setSession({ kind: 'signed-in', canReadScorecard: false, canManageTargets: false });
+      setSession({ kind: 'signed-in', canReadScorecard: false, canManageTargets: false, targetScope: null });
       return true;
     }
     return false;
@@ -208,9 +208,14 @@ export function PilotApp({ passwordLink, view = 'scorecard' }: {
     if (!(error instanceof PilotRequestError)) return false;
     if (error.status === 401) return handleScorecardError(error);
     if (error.status !== 403) return false;
-    setSession((current) => current.kind === 'signed-in' ? { ...current, canManageTargets: false } : current);
+    if (error.code === 'pilot_target_scope_changed') {
+      recheckSession(true);
+      return true;
+    }
+    setSession((current) => current.kind === 'signed-in'
+      ? { ...current, canManageTargets: false, targetScope: null } : current);
     return true;
-  }, [handleScorecardError]);
+  }, [handleScorecardError, recheckSession]);
 
   async function signOut() {
     setSigningOut(true);
@@ -263,9 +268,9 @@ export function PilotApp({ passwordLink, view = 'scorecard' }: {
         {signOutAction}
       </div>
     );
-    return session.canManageTargets ? (
+    return session.targetScope !== null ? (
       <Window action={targetActions} wide>
-        <MonthlyTargets onAccessError={handleTargetError} />
+        <MonthlyTargets key={session.targetScope} scope={session.targetScope} onAccessError={handleTargetError} />
       </Window>
     ) : (
       <Window action={targetActions}>

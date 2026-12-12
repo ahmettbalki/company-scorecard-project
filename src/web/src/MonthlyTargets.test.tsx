@@ -63,7 +63,7 @@ it('loads the selected period and ignores a stale response', async () => {
   let finishFirst!: (response: Response) => void;
   const loading = new Promise<Response>((resolve) => { finishFirst = resolve; });
   requests((period) => period === null ? loading : targetFixture({ period, target: '48000' }));
-  render(<MonthlyTargets onAccessError={ignoreAccessError} />);
+  render(<MonthlyTargets scope="atlas-owner" onAccessError={ignoreAccessError} />);
   expect(screen.getByRole('status').textContent).toBe('Hedef yükleniyor…');
   selectPeriod('2026-11');
   expect(await screen.findByText('48.000 TL')).toBeDefined();
@@ -77,7 +77,7 @@ it('retries the selected period after a load error', async () => {
   const read = vi.fn((period: string | null) => targetFixture({ period: period ?? december.period }));
   read.mockImplementationOnce(() => targetFixture()).mockImplementationOnce(() => json({}, 503));
   requests(read);
-  render(<MonthlyTargets onAccessError={ignoreAccessError} />);
+  render(<MonthlyTargets scope="atlas-owner" onAccessError={ignoreAccessError} />);
   await screen.findByText('100.000 TL');
   selectPeriod('2026-11');
   expect((await screen.findByRole('alert')).textContent).toBe('Hedef yüklenemedi.');
@@ -88,7 +88,7 @@ it('retries the selected period after a load error', async () => {
 
 it('shows empty target comparison and history separately', async () => {
   requests(() => targetFixture({ target: null, revision: null, previousYearCollected: null }));
-  render(<MonthlyTargets onAccessError={ignoreAccessError} />);
+  render(<MonthlyTargets scope="atlas-owner" onAccessError={ignoreAccessError} />);
   expect(await screen.findByText('Hedef tanımlanmamış')).toBeDefined();
   expect(screen.getByText('Tahsilat kaydı yok')).toBeDefined();
   expect(screen.getByText('Henüz değişiklik kaydı yok.')).toBeDefined();
@@ -105,7 +105,7 @@ it('saves once while a submission is pending', async () => {
       history: [{ actor: 'sahip@pilot.test', changedAt: '2026-12-12T12:00:00Z', previousAmount: null, amount: '100000' }],
     }));
   requests(read, write);
-  render(<MonthlyTargets onAccessError={ignoreAccessError} />);
+  render(<MonthlyTargets scope="atlas-owner" onAccessError={ignoreAccessError} />);
   await screen.findByLabelText('Aylık hedef (TL)');
   editAmount('100.000');
   fireEvent.click(save());
@@ -126,7 +126,7 @@ it('saves once while a submission is pending', async () => {
 it('validates Turkish amounts without rounding', async () => {
   const write = vi.fn<(init: RequestInit) => Response>(() => new Response(null, { status: 204 }));
   requests(() => targetFixture(), write);
-  render(<MonthlyTargets onAccessError={ignoreAccessError} />);
+  render(<MonthlyTargets scope="atlas-owner" onAccessError={ignoreAccessError} />);
   await screen.findByLabelText('Aylık hedef (TL)');
   for (const input of ['', '-1', '1.250,501', '1000000000000000', '1,2,3']) {
     editAmount(input);
@@ -151,7 +151,7 @@ it('keeps a failed draft and reloads on conflict', async () => {
     .mockImplementationOnce(() => json({ code: 'pilot_target_conflict' }, 409))
     .mockImplementation(() => new Response(null, { status: 204 }));
   requests(read, write);
-  render(<MonthlyTargets onAccessError={ignoreAccessError} />);
+  render(<MonthlyTargets scope="atlas-owner" onAccessError={ignoreAccessError} />);
   await screen.findByLabelText('Aylık hedef (TL)');
   editAmount('95.000');
   fireEvent.click(save());
@@ -172,7 +172,7 @@ it('keeps a failed draft and reloads on conflict', async () => {
 
 it('announces validation and save feedback', async () => {
   requests(() => targetFixture());
-  render(<MonthlyTargets onAccessError={ignoreAccessError} />);
+  render(<MonthlyTargets scope="atlas-owner" onAccessError={ignoreAccessError} />);
   await screen.findByLabelText('Aylık hedef (TL)');
   selectPeriod('');
   expect(screen.getByRole('alert').textContent).toBe('Geçerli bir ay seçin.');
@@ -190,7 +190,7 @@ it('announces validation and save feedback', async () => {
 
 it('displays a configuration error for a currency without minor units', async () => {
   requests(() => targetFixture({ currency: 'XXX', minorUnits: null }));
-  render(<MonthlyTargets onAccessError={ignoreAccessError} />);
+  render(<MonthlyTargets scope="atlas-owner" onAccessError={ignoreAccessError} />);
   expect((await screen.findByRole('alert')).textContent).toContain('para birimi');
   expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull();
 });
