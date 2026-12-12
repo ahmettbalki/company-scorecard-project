@@ -55,7 +55,9 @@ jobs:
         env:
           CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ -z "$CHECK_BASE" ] || ! git cat-file -e "$CHECK_BASE^{commit}" 2>/dev/null; then
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF_NAME" != main ]; then
+            CHECK_BASE=$(git merge-base HEAD origin/main)
+          elif [ -z "$CHECK_BASE" ] || ! git cat-file -e "$CHECK_BASE^{commit}" 2>/dev/null; then
             CHECK_BASE=$(git merge-base HEAD origin/main)
           fi
           if ! git diff --quiet "$CHECK_BASE" HEAD -- scripts/check.conf; then
