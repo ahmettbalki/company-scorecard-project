@@ -92,19 +92,36 @@ public sealed class PilotAccessTests(PilotPostgresFixture fixture) : IClassFixtu
     [Fact]
     public async Task TenantScopeDoesNotLeakAcrossRequestsOrWithoutDatabaseContext()
     {
-        await using var host = CreateHost();
+        await using var host = CreateHost(new PilotClock { UtcNow = PilotPostgresFixture.TestTime.AddHours(4) });
         using var atlas = NewClient(host);
         using var deniz = NewClient(host);
         await LoginAsync(atlas, (await CreateAccountAsync(atlas, fixture.AtlasId, "Owner")).Email);
         await LoginAsync(deniz, (await CreateAccountAsync(deniz, fixture.DenizId, "Finance")).Email);
         using var supplied = await atlas.GetAsync("/api/pilot/scorecard?organizationId=" + fixture.DenizId, Cancellation);
         using var second = await deniz.GetAsync("/api/pilot/scorecard", Cancellation);
-        Assert.Equal("Atlas Atölye", (await ReadJsonAsync(supplied)).GetProperty("organization").GetString());
-        Assert.Equal("Deniz Atölye", (await ReadJsonAsync(second)).GetProperty("organization").GetString());
+        Assert.Equal(HttpStatusCode.OK, supplied.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        var atlasCard = await ReadJsonAsync(supplied);
+        var denizCard = await ReadJsonAsync(second);
+        Assert.Equal("Atlas Atölye", atlasCard.GetProperty("organization").GetString());
+        Assert.Equal("Deniz Atölye", denizCard.GetProperty("organization").GetString());
+        AssertFinancialRecord(atlasCard.GetProperty("scorecard"), "100000", "25000");
+        AssertFinancialRecord(denizCard.GetProperty("scorecard"), "800", "600");
+
         await using var reader = new NpgsqlConnection(fixture.Reader);
         await reader.OpenAsync(Cancellation);
-        await using var count = new NpgsqlCommand("SELECT COUNT(*) FROM public.monthly_targets", reader);
-        Assert.Equal(0L, await count.ExecuteScalarAsync(Cancellation));
+        await using var count = new NpgsqlCommand("""
+            SELECT (SELECT count(*) FROM public.organizations),
+                   (SELECT count(*) FROM public.monthly_targets),
+                   (SELECT count(*) FROM public.collections)
+            """, reader);
+        await using (var rows = await count.ExecuteReaderAsync(Cancellation))
+        {
+            Assert.True(await rows.ReadAsync(Cancellation));
+            Assert.Equal(0L, rows.GetInt64(0));
+            Assert.Equal(0L, rows.GetInt64(1));
+            Assert.Equal(0L, rows.GetInt64(2));
+        }
         await using var identity = new NpgsqlConnection(fixture.Identity);
         await identity.OpenAsync(Cancellation);
         await using var financialQuery = new NpgsqlCommand("SELECT COUNT(*) FROM public.monthly_targets", identity);
@@ -230,6 +247,13 @@ public sealed class PilotAccessTests(PilotPostgresFixture fixture) : IClassFixtu
         Assert.False(permissions["MembershipActive"]);
         Assert.True(permissions["PasswordHash"]);
         Assert.True(permissions["AccessFailedCount"]);
+    }
+
+    private static void AssertFinancialRecord(JsonElement record, string target, string collected)
+    {
+        Assert.Equal("2026-12", record.GetProperty("period").GetString());
+        Assert.Equal(target, record.GetProperty("target").GetString());
+        Assert.Equal(collected, record.GetProperty("collected").GetString());
     }
 
     private WebApplicationFactory<Program> CreateHost(PilotClock? clock = null)

@@ -54,14 +54,15 @@ public sealed class PilotPostgresFixture : IAsyncLifetime
         DenizId = await RunOperatorAsync("create-organization", "Deniz Atölye", "TRY", "Etc/UTC");
         await ExecuteOwnerAsync("""
             INSERT INTO monthly_targets (organization_id, month, amount) VALUES
-              (@atlas, '2026-12-01', 100000), (@atlas, '2026-11-01', 48000), (@deniz, '2026-11-01', 700);
+              (@atlas, '2026-12-01', 100000), (@atlas, '2026-11-01', 48000), (@deniz, '2026-11-01', 700), (@deniz, '2026-12-01', 800);
             INSERT INTO revenue_lines (organization_id, id, month, planned_amount) VALUES
               (@atlas, '00000000-0000-4000-8000-000000000111', '2026-11-01', 50000),
               (@deniz, '00000000-0000-4000-8000-000000000222', '2026-11-01', 800);
             INSERT INTO collections (organization_id, id, revenue_line_id, paid_on, amount) VALUES
               (@atlas, gen_random_uuid(), '00000000-0000-4000-8000-000000000111', '2026-12-01', 25000),
               (@atlas, gen_random_uuid(), '00000000-0000-4000-8000-000000000111', '2026-11-30', 200),
-              (@deniz, gen_random_uuid(), '00000000-0000-4000-8000-000000000222', '2026-11-30', 555);
+              (@deniz, gen_random_uuid(), '00000000-0000-4000-8000-000000000222', '2026-11-30', 555),
+              (@deniz, gen_random_uuid(), '00000000-0000-4000-8000-000000000222', '2026-12-01', 600);
             """, command =>
         {
             command.Parameters.AddWithValue("atlas", Guid.Parse(AtlasId));
