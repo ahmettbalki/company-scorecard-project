@@ -78,13 +78,13 @@ public sealed class ScorecardApiTests(PostgresFixture fixture) : IClassFixture<P
     [Fact]
     public async Task ProductionDoesNotExposeDemo()
     {
+        await fixture.ResetAsync();
         await using var host = CreateHost("Production");
-        using var client = host.CreateClient();
-        using var response = await client.GetAsync("/api/demo/scorecard", TestContext.Current.CancellationToken);
-        using var page = await client.GetAsync("/", TestContext.Current.CancellationToken);
+        var response = await SendDemoRequestAsync(host, "/api/demo/scorecard", IPAddress.Loopback, "localhost:8080");
+        var page = await SendDemoRequestAsync(host, "/", IPAddress.Loopback, "localhost:8080");
 
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, page.StatusCode);
+        Assert.Equal(StatusCodes.Status404NotFound, response.Response.StatusCode);
+        Assert.Equal(StatusCodes.Status404NotFound, page.Response.StatusCode);
     }
 
     [Fact]
