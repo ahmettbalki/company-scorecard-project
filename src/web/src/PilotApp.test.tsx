@@ -105,6 +105,40 @@ describe('pilot access', () => {
     expect(new Headers(saveRequest?.[1]?.headers).get('X-Pilot-Target-Scope')).toBe('atlas-owner');
   });
 
+  it('preserves the selected period and failed draft during a same-account recheck', async () => {
+    let finishRecheck!: (response: Response) => void;
+    const rechecking = new Promise<Response>((resolve) => { finishRecheck = resolve; });
+    const permissions = { canReadScorecard: true, canManageTargets: true, targetScope: 'atlas-owner' };
+    const session = vi.fn().mockImplementationOnce(() => json(permissions)).mockImplementation(() => rechecking);
+    const target = {
+      organization: 'Atlas Atölye', currency: 'TRY', timeZone: 'Europe/Istanbul', minorUnits: 2,
+      target: '84000', revision: '1', previousYearCollected: null, history: [],
+    };
+    requests({
+      session,
+      targets: () => json({ ...target, period: '2026-12' }),
+      'targets?period=2026-11': () => json({ ...target, period: '2026-11' }),
+      '2026-11': () => json({ code: 'pilot_target_save_unavailable' }, 503),
+    });
+    render(<PilotApp view="targets" />);
+    await screen.findByLabelText('Aylık hedef (TL)');
+    fireEvent.change(screen.getByLabelText('Dönem'), { target: { value: '2026-11' } });
+    const amount = await screen.findByLabelText<HTMLInputElement>('Aylık hedef (TL)');
+    fireEvent.change(amount, { target: { value: '90.000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await screen.findByText('Hedef kaydedilemedi. Tekrar deneyin.');
+
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(screen.getByRole('status').textContent).toBe('Oturum denetleniyor…');
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull();
+    await act(async () => { finishRecheck(json(permissions)); });
+
+    expect(screen.getByRole('heading', { name: 'Aylık gelir hedefleri' })).toBeDefined();
+    expect(screen.getByLabelText<HTMLInputElement>('Dönem').value).toBe('2026-11');
+    expect(screen.getByLabelText<HTMLInputElement>('Aylık hedef (TL)').value).toBe('90.000');
+    expect(screen.getByRole('alert').textContent).toBe('Hedef kaydedilemedi. Tekrar deneyin.');
+  });
+
   it('validates fields and prevents duplicate submission while signing in', async () => {
     let resolveLogin!: (response: Response) => void;
     const response = new Promise<Response>((resolve) => { resolveLogin = resolve; });

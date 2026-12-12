@@ -144,7 +144,8 @@ export function PilotApp({ passwordLink, view = 'scorecard' }: {
 }) {
   const [link, setLink] = useState(passwordLink);
   const [session, setSession] = useState<Session>({ kind: 'loading' });
-  const [sessionCheck, setSessionCheck] = useState({ wasSignedIn: false });
+  const [sessionCheck, setSessionCheck] = useState({ wasSignedIn: false, preserveTargets: false });
+  const [targetSessionCheck, setTargetSessionCheck] = useState<'idle' | 'checking' | 'unavailable'>('idle');
   const pendingSessionRequest = useRef<AbortController | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
@@ -154,10 +155,20 @@ export function PilotApp({ passwordLink, view = 'scorecard' }: {
     const controller = new AbortController();
     pendingSessionRequest.current = controller;
     void fetchSession(controller.signal).then(
-      (data) => { if (!controller.signal.aborted) setSession({ kind: 'signed-in', ...data }); },
+      (data) => {
+        if (controller.signal.aborted) return;
+        setSession({ kind: 'signed-in', ...data });
+        setTargetSessionCheck('idle');
+      },
       (error: unknown) => {
         if (controller.signal.aborted) return;
-        setSession(error instanceof PilotRequestError && error.status === 401
+        const expired = error instanceof PilotRequestError && error.status === 401;
+        if (!expired && sessionCheck.preserveTargets) {
+          setTargetSessionCheck('unavailable');
+          return;
+        }
+        setTargetSessionCheck('idle');
+        setSession(expired
           ? { kind: 'anonymous', notice: sessionCheck.wasSignedIn
             ? 'Oturumunuz sona erdi. Yeniden giriş yapın.' : undefined }
           : { kind: 'unavailable' });
@@ -169,19 +180,22 @@ export function PilotApp({ passwordLink, view = 'scorecard' }: {
     };
   }, [sessionCheck, link]);
 
-  const recheckSession = useCallback((wasSignedIn: boolean) => {
-    setSession({ kind: 'loading' });
-    setSessionCheck({ wasSignedIn });
+  const recheckSession = useCallback((wasSignedIn: boolean, preserveTargets = false) => {
+    if (!preserveTargets) setSession({ kind: 'loading' });
+    setTargetSessionCheck(preserveTargets ? 'checking' : 'idle');
+    setSessionCheck({ wasSignedIn, preserveTargets });
   }, []);
+
+  const preserveTargets = view === 'targets' && session.kind === 'signed-in' && session.targetScope !== null;
 
   useEffect(() => {
     if (session.kind !== 'signed-in') return;
 
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') recheckSession(true);
+      if (document.visibilityState === 'visible') recheckSession(true, preserveTargets);
     };
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) recheckSession(true);
+      if (event.persisted) recheckSession(true, preserveTargets);
     };
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pageshow', onPageShow);
@@ -189,11 +203,13 @@ export function PilotApp({ passwordLink, view = 'scorecard' }: {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pageshow', onPageShow);
     };
-  }, [session.kind, recheckSession]);
+  }, [session.kind, preserveTargets, recheckSession]);
 
   const handleScorecardError = useCallback((error: unknown) => {
     if (!(error instanceof PilotRequestError)) return false;
     if (error.status === 401) {
+      pendingSessionRequest.current?.abort();
+      setTargetSessionCheck('idle');
       setSession({ kind: 'anonymous', notice: 'Oturumunuz sona erdi. Yeniden giriş yapın.' });
       return true;
     }
@@ -208,12 +224,14 @@ export function PilotApp({ passwordLink, view = 'scorecard' }: {
     if (!(error instanceof PilotRequestError)) return false;
     if (error.status === 401) return handleScorecardError(error);
     if (error.status !== 403) return false;
+    pendingSessionRequest.current?.abort();
     if (error.code === 'pilot_target_scope_changed') {
       recheckSession(true);
       return true;
     }
     setSession((current) => current.kind === 'signed-in'
       ? { ...current, canManageTargets: false, targetScope: null } : current);
+    setTargetSessionCheck('idle');
     return true;
   }, [handleScorecardError, recheckSession]);
 
@@ -231,6 +249,7 @@ export function PilotApp({ passwordLink, view = 'scorecard' }: {
       setSigningOut(false);
     }
     pendingSessionRequest.current?.abort();
+    setTargetSessionCheck('idle');
     setSession({ kind: 'anonymous' });
   }
 
@@ -270,7 +289,16 @@ export function PilotApp({ passwordLink, view = 'scorecard' }: {
     );
     return session.targetScope !== null ? (
       <Window action={targetActions} wide>
-        <MonthlyTargets key={session.targetScope} scope={session.targetScope} onAccessError={handleTargetError} />
+        {targetSessionCheck === 'checking' && <p role="status">Oturum denetleniyor…</p>}
+        {targetSessionCheck === 'unavailable' && (
+          <>
+            <p className="pilot-error" role="alert">Oturum denetlenemedi.</p>
+            <button className="pilot-primary" type="button" onClick={() => recheckSession(true, true)}>Tekrar dene</button>
+          </>
+        )}
+        <div hidden={targetSessionCheck !== 'idle'}>
+          <MonthlyTargets key={session.targetScope} scope={session.targetScope} onAccessError={handleTargetError} />
+        </div>
       </Window>
     ) : (
       <Window action={targetActions}>
