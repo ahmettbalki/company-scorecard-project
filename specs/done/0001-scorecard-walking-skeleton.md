@@ -1,6 +1,6 @@
 # Spec 0001 — İlk karne dilimi
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0001-plan.md`
 - Self-critique: done
@@ -37,30 +37,30 @@ Pilot ekip, örnek bir kurumun karnesini açtığında aylık gelir hedefini, ge
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Örnek hedef 100.000 TL ve aynı döneme ait kayıtlı tahsilat 25.000 TL iken karne Aralık 2026, 100.000 TL hedef, 25.000 TL gerçekleşme ve %25 ilerleme gösterir. Gerçekleşme kaynak kayıttan ekrana aktarılmıştır.
-- [ ] AC-2 — Bir gelir planı Kasım 2026'ya aitken ödeme 1 Aralık 2026 tarihinde alınmışsa Aralık gerçekleşmesine eklenir. 30 Kasım tarihli başka bir tahsilat Aralık gerçekleşmesine eklenmez.
-- [ ] AC-3 — Aralık hedefi pozitif ve yalnızca tahsil edilmemiş plan satırı varken kart gerçekleşmeyi 0 TL, oranı %0 gösterir.
-- [ ] AC-4 — Hedef kaydı eksik veya hedef sıfırsa karne gerçekleşen tahsilatı göstermeye devam eder. Eksik hedefte `Hedef tanımlanmamış`, sıfır hedefte 0 TL gösterir. Her iki durumda da ilerleme yüzdesi ve çubuğu görünmez.
-- [ ] AC-5 — Pozitif hedefle hesaplanan %7,55 ekranda %7,6 görünür. %100'ü aşan bir sonuçta yüzde metni gerçek oranı, ilerleme çubuğu dolu durumu gösterir.
-- [ ] AC-6 — Karne verisi beklenirken kart yükleme durumunu metinle gösterir. Bu aşamada geçici 0 TL veya %0 görünmez.
-- [ ] AC-7 — Karne verisi alınamazsa kart anlaşılır hata mesajı verir. Klavyeyle kullanılabilen `Tekrar dene` işlemi, kaynak yeniden erişilir olduğunda kartı güncel sonuçla doldurur.
-- [ ] AC-8 — Karne kartı 360 piksel genişlikte yatay kaydırma gerektirmeden okunur ve hedef, gerçekleşme, ilerleme ve durum bilgisi erişilebilir metinle anlaşılır.
-- [ ] AC-9 — Yerel geliştirme ve izole CI ortamları dışında örnek karne ve sentetik verileri erişime açılmaz.
+- [x] AC-1 — Örnek hedef 100.000 TL ve aynı döneme ait kayıtlı tahsilat 25.000 TL iken karne Aralık 2026, 100.000 TL hedef, 25.000 TL gerçekleşme ve %25 ilerleme gösterir. Gerçekleşme kaynak kayıttan ekrana aktarılmıştır.
+- [x] AC-2 — Bir gelir planı Kasım 2026'ya aitken ödeme 1 Aralık 2026 tarihinde alınmışsa Aralık gerçekleşmesine eklenir. 30 Kasım tarihli başka bir tahsilat Aralık gerçekleşmesine eklenmez.
+- [x] AC-3 — Aralık hedefi pozitif ve yalnızca tahsil edilmemiş plan satırı varken kart gerçekleşmeyi 0 TL, oranı %0 gösterir.
+- [x] AC-4 — Hedef kaydı eksik veya hedef sıfırsa karne gerçekleşen tahsilatı göstermeye devam eder. Eksik hedefte `Hedef tanımlanmamış`, sıfır hedefte 0 TL gösterir. Her iki durumda da ilerleme yüzdesi ve çubuğu görünmez.
+- [x] AC-5 — Pozitif hedefle hesaplanan %7,55 ekranda %7,6 görünür. %100'ü aşan bir sonuçta yüzde metni gerçek oranı, ilerleme çubuğu dolu durumu gösterir.
+- [x] AC-6 — Karne verisi beklenirken kart yükleme durumunu metinle gösterir. Bu aşamada geçici 0 TL veya %0 görünmez.
+- [x] AC-7 — Karne verisi alınamazsa kart anlaşılır hata mesajı verir. Klavyeyle kullanılabilen `Tekrar dene` işlemi, kaynak yeniden erişilir olduğunda kartı güncel sonuçla doldurur.
+- [x] AC-8 — Karne kartı 360 piksel genişlikte yatay kaydırma gerektirmeden okunur ve hedef, gerçekleşme, ilerleme ve durum bilgisi erişilebilir metinle anlaşılır.
+- [x] AC-9 — Yerel geliştirme ve izole CI ortamları dışında örnek karne ve sentetik verileri erişime açılmaz.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (onaydan sonra) |
+| Fix rounds | 2 |
+| Review findings: real / noise / deferred | 7 / 0 / 0 |
+| Regressions introduced | 1 (Dash süreç grubu sinyali) |
+| Bugs escaped to production | 0 |
