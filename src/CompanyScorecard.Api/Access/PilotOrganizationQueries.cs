@@ -4,6 +4,12 @@ namespace CompanyScorecard.Api.Access;
 
 public sealed class PilotOrganizationQueries
 {
+    public static DateOnly CurrentMonth(string timeZone, DateTimeOffset now)
+    {
+        var localTime = TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(timeZone));
+        return new DateOnly(localTime.Year, localTime.Month, 1);
+    }
+
     public async Task<(string Name, string Currency, string TimeZone)> ReadAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction,
         Guid organizationId, CancellationToken cancellationToken)

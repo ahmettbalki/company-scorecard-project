@@ -17,4 +17,5 @@ public sealed class PilotUser : IdentityUser<Guid>
     public bool MembershipActive { get; set; } = true;
 
     public bool CanReadScorecard => Role is PilotRole.Owner or PilotRole.Finance or PilotRole.Viewer;
+    public bool CanManageTargets => Role is PilotRole.Owner;
 }

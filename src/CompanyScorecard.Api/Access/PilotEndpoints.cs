@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using CompanyScorecard.Api.Scorecard;
+using CompanyScorecard.Api.Targets;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Npgsql;
@@ -13,12 +14,13 @@ public static class PilotEndpoints
     private static readonly Lazy<string> DummyHash = new(() =>
         new PasswordHasher<PilotUser>().HashPassword(DummyUser, Guid.NewGuid().ToString("N")));
 
-    public static void MapPilotEndpoints(this WebApplication app)
+    public static void MapPilotEndpoints(this WebApplication app, bool targetsEnabled)
     {
         var api = app.MapGroup("/api/pilot");
         api.MapGet("/csrf", (HttpContext context, IAntiforgery csrf) =>
             Results.Ok(new { token = csrf.GetAndStoreTokens(context).RequestToken }));
-        api.MapPost("/login", LoginAsync).RequireRateLimiting(PilotAccess.CredentialRateLimit)
+        api.MapPost("/login", (LoginInput input, UserManager<PilotUser> users, SignInManager<PilotUser> signIn) =>
+            LoginAsync(input, users, signIn, targetsEnabled)).RequireRateLimiting(PilotAccess.CredentialRateLimit)
             .AddEndpointFilter(ValidateCsrfAsync);
         api.MapPost("/password", SetPasswordAsync).RequireRateLimiting(PilotAccess.CredentialRateLimit)
             .AddEndpointFilter(ValidateCsrfAsync);
@@ -29,12 +31,14 @@ public static class PilotEndpoints
         }).RequireAuthorization().AddEndpointFilter(ValidateCsrfAsync);
 
         api.MapGet("/session", (HttpContext context) =>
-            Results.Ok(new { canReadScorecard = PilotAccess.Member(context).CanReadScorecard }))
+            Session(PilotAccess.Member(context), targetsEnabled))
             .RequireAuthorization();
         api.MapGet("/scorecard", ReadScorecardAsync).RequireAuthorization();
+        if (targetsEnabled)
+            api.MapMonthlyTargetEndpoints();
     }
 
-    private static async ValueTask<object?> ValidateCsrfAsync(
+    internal static async ValueTask<object?> ValidateCsrfAsync(
         EndpointFilterInvocationContext invocation, EndpointFilterDelegate next)
     {
         var context = invocation.HttpContext;
@@ -45,7 +49,7 @@ public static class PilotEndpoints
     }
 
     private static async Task<IResult> LoginAsync(
-        LoginInput input, UserManager<PilotUser> users, SignInManager<PilotUser> signIn)
+        LoginInput input, UserManager<PilotUser> users, SignInManager<PilotUser> signIn, bool targetsEnabled)
     {
         var email = input.Email?.Trim();
         if (email is not { Length: > 0 and <= 256 } || !EmailAddress.IsValid(email)
@@ -59,7 +63,7 @@ public static class PilotEndpoints
             {
                 var result = await signIn.PasswordSignInAsync(user, input.Password, false, true);
                 if (result.Succeeded)
-                    return Results.Ok(new { canReadScorecard = user.CanReadScorecard });
+                    return Session(user, targetsEnabled);
             }
             else
             {
@@ -114,6 +118,12 @@ public static class PilotEndpoints
 
     private static IResult Problem(int status, string code) =>
         Results.Problem(statusCode: status, extensions: new Dictionary<string, object?> { ["code"] = code });
+
+    private static IResult Session(PilotUser user, bool targetsEnabled) => Results.Ok(new
+    {
+        canReadScorecard = user.CanReadScorecard,
+        canManageTargets = targetsEnabled && user.CanManageTargets,
+    });
 
     private sealed record LoginInput(string? Email, string? Password);
     private sealed record PasswordInput(Guid AccountId, string? Proof, string? Password);

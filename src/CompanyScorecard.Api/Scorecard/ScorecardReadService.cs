@@ -22,17 +22,11 @@ public sealed class ScorecardReadService(
         {
             var organization = await organizations.ReadAsync(
                 connection, transaction, organizationId, cancellationToken);
-            var month = period ?? CurrentMonth(organization.TimeZone);
+            var month = period ?? PilotOrganizationQueries.CurrentMonth(organization.TimeZone, clock.GetUtcNow());
             var target = await targets.ReadTargetAsync(
                 connection, transaction, organizationId, month, cancellationToken);
             var collected = await collections.SumPaidAsync(
                 connection, transaction, organizationId, month, cancellationToken);
             return (organization.Name, ScorecardSnapshot.Create(month, organization.Currency, target, collected));
         }, cancellationToken);
-
-    private DateOnly CurrentMonth(string timeZone)
-    {
-        var localTime = TimeZoneInfo.ConvertTime(clock.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById(timeZone));
-        return new DateOnly(localTime.Year, localTime.Month, 1);
-    }
 }
