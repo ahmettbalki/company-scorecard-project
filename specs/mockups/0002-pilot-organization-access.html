@@ -1,0 +1,250 @@
+<div id="pilot-access-0002" lang="tr">
+  <style>
+    #pilot-access-0002 {
+      color-scheme: light dark;
+      color: light-dark(#172237, #edf4ff);
+      font: 400 14px/1.45 "Segoe UI", system-ui, sans-serif;
+    }
+    #pilot-access-0002 [hidden] { display: none !important; }
+    #pilot-access-0002 .pilot-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 10px 20px;
+      margin-bottom: 12px;
+    }
+    #pilot-access-0002 label { display: grid; gap: 5px; font-weight: 600; }
+    #pilot-access-0002 :is(input, select, button) {
+      box-sizing: border-box;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 1px solid light-dark(#8696ae, #7187a5);
+      border-radius: 7px;
+      color: inherit;
+      background: light-dark(#fff, #182842);
+      font: inherit;
+    }
+    #pilot-access-0002 :is(input, select, button):focus-visible {
+      outline: 2px solid light-dark(#2464a9, #9bc9ff);
+      outline-offset: 2px;
+    }
+    #pilot-access-0002 .pilot-stage { display: grid; justify-items: center; padding: 12px; }
+    #pilot-access-0002 .pilot-window {
+      box-sizing: border-box;
+      width: min(100%, 580px);
+      overflow: hidden;
+      border: 1px solid light-dark(#cbd6e5, #3b4b65);
+      border-radius: 12px;
+      background: light-dark(#edf2f9, #172439);
+    }
+    #pilot-access-0002 .pilot-window[data-width="phone"] { width: min(100%, 360px); }
+    #pilot-access-0002 .pilot-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px 14px;
+      padding: 12px clamp(14px, 4vw, 22px);
+      background: #101827;
+      color: #edf4ff;
+    }
+    #pilot-access-0002 .pilot-brand { font-weight: 700; letter-spacing: .035em; }
+    #pilot-access-0002 .pilot-brand span { color: #79b8ff; }
+    #pilot-access-0002 .pilot-content { padding: clamp(14px, 4vw, 24px); }
+    #pilot-access-0002 h2 { margin: 0 0 14px; font-size: 22px; line-height: 1.2; }
+    #pilot-access-0002 h3 { margin: 0 0 12px; font-size: 14px; }
+    #pilot-access-0002 p { margin: 0; }
+    #pilot-access-0002 form { display: grid; gap: 12px; max-width: 355px; }
+    #pilot-access-0002 input { width: 100%; font-size: 16px; }
+    #pilot-access-0002 [aria-invalid="true"] { border-color: light-dark(#a52331, #ff9caa); }
+    #pilot-access-0002 .pilot-error { color: light-dark(#8a1a28, #ffc5cc); font-weight: 500; }
+    #pilot-access-0002 .pilot-primary {
+      justify-self: start;
+      background: light-dark(#1d5287, #9bc9ff);
+      border-color: transparent;
+      color: light-dark(#fff, #102643);
+      font-weight: 600;
+    }
+    #pilot-access-0002 .pilot-primary:disabled { opacity: .75; }
+    #pilot-access-0002 .pilot-signout { background: #1d2d47; color: #edf4ff; }
+    #pilot-access-0002 .pilot-period { margin-bottom: 12px; }
+    #pilot-access-0002 .pilot-card {
+      padding: 16px;
+      border-radius: 9px;
+      background: #111b2f;
+      color: #f4f7ff;
+    }
+    #pilot-access-0002 dl {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+      gap: 10px 18px;
+      margin: 0 0 12px;
+    }
+    #pilot-access-0002 dt { color: #c4d1e8; }
+    #pilot-access-0002 dd { margin: 2px 0 0; font-size: 23px; font-weight: 700; }
+    #pilot-access-0002 .pilot-progress { color: #9bc9ff; }
+    #pilot-access-0002 progress { width: 100%; accent-color: #79b8ff; }
+  </style>
+
+  <div class="pilot-controls" aria-label="Önizleme kontrolleri">
+    <label>Örnek giriş sonucu
+      <select data-control="outcome">
+        <option value="allowed">Yetkili kullanıcı</option>
+        <option value="invalid">Hatalı e-posta veya parola</option>
+        <option value="unavailable">Giriş hizmeti kullanılamıyor</option>
+        <option value="denied">Satış rolü</option>
+        <option value="expired">Oturum süresi dolmuş</option>
+      </select>
+    </label>
+    <label>Önizleme genişliği
+      <select data-control="width">
+        <option value="adaptive">Uyarlanır</option>
+        <option value="phone">Telefon · 360 px</option>
+      </select>
+    </label>
+    <button type="button" data-control="sample">Örnek bilgileri doldur</button>
+  </div>
+
+  <div class="pilot-stage viz-dotted-background">
+    <article class="pilot-window" aria-label="Şirket Karnesi giriş akışı">
+      <header class="pilot-header">
+        <span class="pilot-brand">ŞİRKET <span>KARNESİ</span></span>
+        <button class="pilot-signout" type="button" hidden>Çıkış yap</button>
+      </header>
+
+      <section class="pilot-content" data-screen="login">
+        <h2>Oturum aç</h2>
+        <form autocomplete="off" novalidate>
+          <label>E-posta
+            <input type="email" aria-describedby="pilot-email-error">
+            <span class="pilot-error" id="pilot-email-error" hidden></span>
+          </label>
+          <label>Parola
+            <input type="password" aria-describedby="pilot-password-error">
+            <span class="pilot-error" id="pilot-password-error" hidden>Parolanızı girin.</span>
+          </label>
+          <p class="pilot-error" data-feedback role="alert" hidden></p>
+          <p role="status" data-signing-in hidden>Giriş yapılıyor…</p>
+          <button class="pilot-primary" type="submit">Giriş yap</button>
+        </form>
+      </section>
+
+      <section class="pilot-content" data-screen="allowed" hidden>
+        <h2>Aylık karne</h2>
+        <p class="pilot-period">Atlas Atölye · Aralık 2026</p>
+        <div class="pilot-card">
+          <h3>Gelir hedefi ve gerçekleşme</h3>
+          <dl>
+            <div><dt>Hedef</dt><dd>100.000 TL</dd></div>
+            <div><dt>Tahsil edilen</dt><dd>25.000 TL</dd></div>
+          </dl>
+          <p class="pilot-progress">%25 gerçekleşti</p>
+          <progress value="25" max="100" aria-label="Gelir hedefine ilerleme"></progress>
+        </div>
+      </section>
+
+      <section class="pilot-content" data-screen="denied" hidden>
+        <h2>Karneye erişiminiz yok</h2>
+        <p>Erişim için pilot sorumlunuzla iletişime geçin.</p>
+      </section>
+    </article>
+  </div>
+</div>
+
+<script>
+  (() => {
+    const root = document.getElementById('pilot-access-0002');
+    const windowPreview = root.querySelector('.pilot-window');
+    const outcome = root.querySelector('[data-control="outcome"]');
+    const width = root.querySelector('[data-control="width"]');
+    const sample = root.querySelector('[data-control="sample"]');
+    const signOut = root.querySelector('.pilot-signout');
+    const screens = root.querySelectorAll('[data-screen]');
+    const form = root.querySelector('form');
+    const email = form.querySelector('input[type="email"]');
+    const password = form.querySelector('input[type="password"]');
+    const feedback = form.querySelector('[data-feedback]');
+    const waiting = form.querySelector('[data-signing-in]');
+    const submit = form.querySelector('button');
+    const messages = {
+      invalid: 'E-posta veya parola hatalı.',
+      unavailable: 'Giriş şu anda yapılamıyor. Tekrar deneyin.',
+      expired: 'Oturum süreniz doldu. Yeniden giriş yapın.'
+    };
+    let responseTimer;
+
+    function showScreen(name) {
+      for (const screen of screens) screen.hidden = screen.dataset.screen !== name;
+      signOut.hidden = name === 'login';
+    }
+
+    function showFeedback(message) {
+      feedback.textContent = message ?? '';
+      feedback.hidden = !message;
+    }
+
+    function showFieldError(input, message) {
+      const fieldError = document.getElementById(input.getAttribute('aria-describedby'));
+      fieldError.textContent = message;
+      fieldError.hidden = !message;
+      input.setAttribute('aria-invalid', String(Boolean(message)));
+    }
+
+    function setWaiting(active) {
+      waiting.hidden = !active;
+      submit.disabled = active;
+    }
+
+    function resetPreview() {
+      clearTimeout(responseTimer);
+      form.reset();
+      setWaiting(false);
+      showFieldError(email, '');
+      showFieldError(password, '');
+      showScreen('login');
+      showFeedback(outcome.value === 'expired' ? messages.expired : '');
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      showFeedback('');
+      const emailError = !email.value ? 'E-posta adresinizi girin.'
+        : email.validity.typeMismatch ? 'Geçerli bir e-posta adresi girin.' : '';
+      const passwordError = password.value ? '' : 'Parolanızı girin.';
+      showFieldError(email, emailError);
+      showFieldError(password, passwordError);
+      if (emailError || passwordError) {
+        (emailError ? email : password).focus();
+        return;
+      }
+
+      setWaiting(true);
+      responseTimer = setTimeout(() => {
+        setWaiting(false);
+        const result = outcome.value === 'expired' ? 'allowed' : outcome.value;
+        if (messages[result]) {
+          showFeedback(messages[result]);
+          submit.focus();
+          return;
+        }
+
+        showScreen(result);
+        signOut.focus();
+      }, 450);
+    });
+
+    outcome.addEventListener('change', resetPreview);
+    width.addEventListener('change', () => { windowPreview.dataset.width = width.value; });
+    sample.addEventListener('click', () => {
+      resetPreview();
+      email.value = 'ayse@example.test';
+      password.value = 'ornek-giris';
+      submit.focus();
+    });
+    signOut.addEventListener('click', () => {
+      resetPreview();
+      showFeedback('');
+      email.focus();
+    });
+  })();
+</script>
