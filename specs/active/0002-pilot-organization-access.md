@@ -29,7 +29,7 @@ Pilot kullanıcıları e-posta ve parolalarıyla giriş yapıp görevlerine uygu
 
 - Sensitive area: Kurum izolasyonu, kimlik ve yetkilendirme
 - [Güvenlik kuralları](../../docs/security.md#authn--authz) uygulanır. Her kurum isteğinde güncel üyelik ve işlem yetkisi denetlenir. Kurum verisi, uygulama ve veritabanı sınırlarında ayrılır.
-- 0001'in aylık hesap kuralları ve yerel demo erişim sınırı [ilk karne spec'ine](0001-scorecard-walking-skeleton.md) tabidir. Pilot karne kendi kurumunun kayıtlarını kullanır.
+- 0001'in aylık hesap kuralları ve yerel demo erişim sınırı [ilk karne spec'ine](../done/0001-scorecard-walking-skeleton.md) tabidir. Pilot karne kendi kurumunun kayıtlarını kullanır.
 - Google ve Microsoft ile giriş sonraki bir V1 dilimine aittir. Kullanıcının kendi hesabını veya kurumunu açması, kurum değiştirme, üye yönetim ekranı, teklif ve finans kayıtlarının giriş ekranları bu dilimin kapsamı dışındadır.
 
 ## Acceptance criteria
