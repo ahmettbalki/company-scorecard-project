@@ -35,7 +35,7 @@ public sealed class PostgresFixture : IAsyncLifetime
             "SELECT set_config('scorecard.reader_password', @password, false)", owner);
         password.Parameters.AddWithValue("password", readerPassword);
         await password.ExecuteNonQueryAsync();
-        await using var schema = new NpgsqlCommand(await SqlAsync("001-schema.sql"), owner);
+        await using var schema = new NpgsqlCommand(await SqlAsync("001-schema.sql") + await SqlAsync("001-scorecard.sql"), owner);
         await schema.ExecuteNonQueryAsync();
 
         webRoot = Directory.CreateTempSubdirectory("scorecard-test-web-");

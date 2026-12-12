@@ -1,5 +1,6 @@
 export interface ScorecardData {
   period: string;
+  organization?: string;
   currency: string;
   target: string | null;
   collected: string;
@@ -47,7 +48,10 @@ export async function fetchScorecard(signal: AbortSignal): Promise<ScorecardData
     throw new ScorecardRequestError(code);
   }
 
-  const data: unknown = await response.json();
+  return parseScorecard(await response.json());
+}
+
+export function parseScorecard(data: unknown): ScorecardData {
   if (!isScorecardData(data)) throw new Error('The scorecard response is invalid.');
   return data;
 }

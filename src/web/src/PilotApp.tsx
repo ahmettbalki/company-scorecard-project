@@ -1,0 +1,256 @@
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Scorecard } from './Scorecard';
+import {
+  fetchPilotScorecard, fetchSession, login, logout, PilotRequestError, setPilotPassword,
+} from './pilotClient';
+
+type PasswordLink = { accountId: string; proof: string };
+type Session =
+  | { kind: 'loading' }
+  | { kind: 'unavailable' }
+  | { kind: 'anonymous'; notice?: string }
+  | { kind: 'signed-in'; canReadScorecard: boolean };
+
+function Window({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="scorecard-window">
+      <header className="scorecard-chrome">
+        <span className="brand">ŞİRKET <span>KARNESİ</span></span>
+        {action}
+      </header>
+      <main className="scorecard-body pilot-content">{children}</main>
+    </div>
+  );
+}
+
+function Login({ notice, onSignedIn }: {
+  notice?: string; onSignedIn: (canReadScorecard: boolean) => void;
+}) {
+  const emailField = useRef<HTMLInputElement>(null);
+  const passwordField = useRef<HTMLInputElement>(null);
+  const [errors, setErrors] = useState({ email: '', password: '' });
+  const [feedback, setFeedback] = useState('');
+  const [pending, setPending] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const email = emailField.current!;
+    const password = passwordField.current!;
+    const nextErrors = {
+      email: !email.value.trim() ? 'E-posta adresinizi girin.'
+        : !email.validity.valid ? 'Geçerli bir e-posta adresi girin.' : '',
+      password: !password.value ? 'Parolanızı girin.'
+        : !password.validity.valid ? 'Parola çok uzun.' : '',
+    };
+    setErrors(nextErrors);
+    setFeedback('');
+    if (nextErrors.email || nextErrors.password) {
+      (nextErrors.email ? email : password).focus();
+      return;
+    }
+
+    setPending(true);
+    try {
+      onSignedIn((await login(email.value.trim(), password.value)).canReadScorecard);
+    } catch (error) {
+      if (error instanceof PilotRequestError && error.code === 'pilot_login_invalid')
+        setFeedback('E-posta veya parola hatalı.');
+      else if (error instanceof PilotRequestError && error.status === 429)
+        setFeedback('Çok fazla giriş denemesi yapıldı. Biraz sonra tekrar deneyin.');
+      else
+        setFeedback('Giriş şu anda yapılamıyor. Tekrar deneyin.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Window>
+      <h1>Oturum aç</h1>
+      {notice && <p role="status">{notice}</p>}
+      <form className="pilot-form" noValidate onSubmit={(event) => { void submit(event); }}>
+        <label htmlFor="pilot-email">E-posta</label>
+        <input id="pilot-email" ref={emailField} type="email" autoComplete="username" maxLength={256}
+          aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'pilot-email-error' : undefined} />
+        {errors.email && <p className="pilot-error" id="pilot-email-error">{errors.email}</p>}
+        <label htmlFor="pilot-password">Parola</label>
+        <input id="pilot-password" ref={passwordField} type="password" autoComplete="current-password" maxLength={256}
+          aria-invalid={Boolean(errors.password)}
+          aria-describedby={errors.password ? 'pilot-password-error' : undefined} />
+        {errors.password && <p className="pilot-error" id="pilot-password-error">{errors.password}</p>}
+        {feedback && <p className="pilot-error" role="alert">{feedback}</p>}
+        {pending && <p role="status">Giriş yapılıyor…</p>}
+        <button className="pilot-primary" type="submit" disabled={pending}>Giriş yap</button>
+      </form>
+    </Window>
+  );
+}
+
+function PasswordSetup({ link, onDone }: { link: PasswordLink; onDone: () => void }) {
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
+  const [invalidLink, setInvalidLink] = useState(!link.accountId || !link.proof);
+  const [done, setDone] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const password = String(new FormData(event.currentTarget).get('password') ?? '');
+    setPending(true);
+    setError('');
+    try {
+      await setPilotPassword(link.accountId, link.proof, password);
+      setDone(true);
+    } catch (failure) {
+      if (failure instanceof PilotRequestError && failure.code === 'pilot_password_link_invalid')
+        setInvalidLink(true);
+      else if (failure instanceof PilotRequestError && failure.code === 'pilot_password_invalid')
+        setError('En az 12 karakter, büyük ve küçük harf, rakam ve özel karakter kullanın.');
+      else
+        setError('Parola kaydedilemedi. Tekrar deneyin.');
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Window>
+      <h1>Parola belirle</h1>
+      {done ? (
+        <>
+          <p role="status">Parolanız kaydedildi.</p>
+          <button className="pilot-primary" type="button" onClick={onDone}>Oturum aç</button>
+        </>
+      ) : invalidLink ? (
+        <p className="pilot-error" role="alert">Bağlantı geçersiz veya süresi dolmuş. Pilot sorumlunuzdan yeni bağlantı isteyin.</p>
+      ) : (
+        <form className="pilot-form" onSubmit={(event) => { void submit(event); }}>
+          <label htmlFor="pilot-new-password">Yeni parola</label>
+          <input id="pilot-new-password" name="password" type="password" autoComplete="new-password"
+            minLength={12} maxLength={256} required aria-describedby="pilot-password-rules" />
+          <p id="pilot-password-rules">En az 12 karakter, büyük ve küçük harf, rakam ve özel karakter kullanın.</p>
+          {error && <p className="pilot-error" role="alert">{error}</p>}
+          <button className="pilot-primary" type="submit" disabled={pending}>Parolayı kaydet</button>
+        </form>
+      )}
+    </Window>
+  );
+}
+
+export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
+  const [link, setLink] = useState(passwordLink);
+  const [session, setSession] = useState<Session>({ kind: 'loading' });
+  const [sessionCheck, setSessionCheck] = useState({ wasSignedIn: false });
+  const pendingSessionRequest = useRef<AbortController | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const [logoutError, setLogoutError] = useState('');
+
+  useEffect(() => {
+    if (link) return;
+    const controller = new AbortController();
+    pendingSessionRequest.current = controller;
+    void fetchSession(controller.signal).then(
+      (data) => { if (!controller.signal.aborted) setSession({ kind: 'signed-in', ...data }); },
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setSession(error instanceof PilotRequestError && error.status === 401
+          ? { kind: 'anonymous', notice: sessionCheck.wasSignedIn
+            ? 'Oturumunuz sona erdi. Yeniden giriş yapın.' : undefined }
+          : { kind: 'unavailable' });
+      },
+    );
+    return () => {
+      controller.abort();
+      pendingSessionRequest.current = null;
+    };
+  }, [sessionCheck, link]);
+
+  const recheckSession = useCallback((wasSignedIn: boolean) => {
+    setSession({ kind: 'loading' });
+    setSessionCheck({ wasSignedIn });
+  }, []);
+
+  useEffect(() => {
+    if (session.kind !== 'signed-in') return;
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') recheckSession(true);
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) recheckSession(true);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [session.kind, recheckSession]);
+
+  const handleScorecardError = useCallback((error: unknown) => {
+    if (!(error instanceof PilotRequestError)) return false;
+    if (error.status === 401) {
+      setSession({ kind: 'anonymous', notice: 'Oturumunuz sona erdi. Yeniden giriş yapın.' });
+      return true;
+    }
+    if (error.status === 403) {
+      setSession({ kind: 'signed-in', canReadScorecard: false });
+      return true;
+    }
+    return false;
+  }, []);
+
+  async function signOut() {
+    setSigningOut(true);
+    setLogoutError('');
+    try {
+      await logout();
+    } catch (error) {
+      if (!(error instanceof PilotRequestError && error.status === 401)) {
+        setLogoutError('Çıkış yapılamadı. Tekrar deneyin.');
+        return;
+      }
+    } finally {
+      setSigningOut(false);
+    }
+    pendingSessionRequest.current?.abort();
+    setSession({ kind: 'anonymous' });
+  }
+
+  if (link)
+    return <PasswordSetup link={link} onDone={() => {
+      window.history.replaceState(null, '', '/karne');
+      setLink(undefined);
+    }} />;
+
+  if (session.kind === 'loading')
+    return <Window><p role="status">Oturum denetleniyor…</p></Window>;
+  if (session.kind === 'unavailable')
+    return (
+      <Window>
+        <p className="pilot-error" role="alert">Oturum denetlenemedi.</p>
+        <button className="pilot-primary" type="button" onClick={() => recheckSession(sessionCheck.wasSignedIn)}>Tekrar dene</button>
+      </Window>
+    );
+  if (session.kind === 'anonymous')
+    return <Login notice={session.notice} onSignedIn={(canReadScorecard) => {
+      setSession({ kind: 'signed-in', canReadScorecard });
+    }} />;
+
+  const signOutAction = (
+    <div>
+      <button className="pilot-signout" type="button" disabled={signingOut}
+        onClick={() => { void signOut(); }}>Çıkış yap</button>
+      {logoutError && <p role="alert">{logoutError}</p>}
+    </div>
+  );
+  return session.canReadScorecard ? (
+    <Scorecard loadScorecard={fetchPilotScorecard} onLoadError={handleScorecardError} headerAction={signOutAction} />
+  ) : (
+    <Window action={signOutAction}>
+      <h1>Karneye erişiminiz yok</h1>
+      <p>Erişim için pilot sorumlunuzla iletişime geçin.</p>
+    </Window>
+  );
+}

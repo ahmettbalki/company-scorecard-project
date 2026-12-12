@@ -1,3 +1,4 @@
+using CompanyScorecard.Api.Access;
 using CompanyScorecard.Api.Demo;
 using CompanyScorecard.Api.Infrastructure;
 using CompanyScorecard.Api.Revenue;
@@ -7,7 +8,9 @@ using Microsoft.Extensions.FileProviders;
 using Npgsql;
 using System.Net;
 
-var builder = WebApplication.CreateBuilder(args);
+var operatorArgs = args.FirstOrDefault() == "pilot-admin" ? args[1..] : null;
+var builder = WebApplication.CreateBuilder(operatorArgs is null ? args : []);
+builder.AddPilotAccess(operatorArgs is not null);
 builder.WebHost.ConfigureKestrel(options =>
 {
     if (DemoAccess.IsEnabled(builder.Environment.EnvironmentName, builder.Configuration.GetValue<bool>("Demo:Enabled")))
@@ -18,18 +21,36 @@ builder.Services.AddSingleton(provider =>
 {
     var configuration = provider.GetRequiredService<IConfiguration>();
     var connectionString = configuration.GetConnectionString("Scorecard")
-        ?? throw new InvalidOperationException("The demo PostgreSQL connection is required.");
+        ?? throw new InvalidOperationException("The scorecard PostgreSQL connection is required.");
     return NpgsqlDataSource.Create(connectionString);
 });
 builder.Services.AddSingleton<PostgresReadSession>();
+builder.Services.AddSingleton<PilotOrganizationQueries>();
 builder.Services.AddSingleton<TargetQueries>();
 builder.Services.AddSingleton<CollectionQueries>();
 builder.Services.AddSingleton<ScorecardReadService>();
+builder.Services.AddSingleton(TimeProvider.System);
 
 var app = builder.Build();
+if (operatorArgs is not null)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    Environment.ExitCode = await PilotAdmin.RunAsync(scope.ServiceProvider, operatorArgs, Console.Out);
+    await app.DisposeAsync();
+    return;
+}
+var pilotEnabled = app.Configuration.GetValue<bool>("Pilot:Enabled");
+var demoEnabled = DemoAccess.IsEnabled(app.Environment.EnvironmentName, app.Configuration.GetValue<bool>("Demo:Enabled"));
+if (pilotEnabled && demoEnabled)
+    throw new InvalidOperationException("Pilot and demo cannot be enabled together.");
+if (pilotEnabled && (string.IsNullOrWhiteSpace(app.Configuration["Pilot:KeyDirectory"])
+    || string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("PilotIdentity"))
+    || string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("Scorecard"))))
+    throw new InvalidOperationException("Pilot key storage and database connections are required.");
+
 app.UseExceptionHandler();
 
-if (DemoAccess.IsEnabled(app.Environment.EnvironmentName, app.Configuration.GetValue<bool>("Demo:Enabled")))
+if (demoEnabled)
 {
     app.Use(async (context, next) =>
     {
@@ -68,6 +89,40 @@ if (DemoAccess.IsEnabled(app.Environment.EnvironmentName, app.Configuration.GetV
 
     if (app.Configuration["Demo:AddressFile"] is { } addressFile)
         app.Lifetime.ApplicationStarted.Register(() => File.WriteAllText(addressFile, app.Urls.Single()));
+}
+
+if (pilotEnabled)
+{
+    app.UseHsts();
+    app.Use(async (context, next) =>
+    {
+        if (!context.Request.IsHttps)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            return;
+        }
+
+        context.Response.Headers["Referrer-Policy"] = "no-referrer";
+        if (context.Request.Path.StartsWithSegments("/api/pilot")
+            || context.Request.Path.StartsWithSegments("/parola-belirle"))
+            context.Response.Headers.CacheControl = "no-store";
+        await next(context);
+    });
+    app.UseAuthentication();
+    app.UseRateLimiter();
+    app.UseAuthorization();
+    app.MapPilotEndpoints();
+
+    var configuredWebRoot = app.Configuration["Pilot:WebRoot"]
+        ?? throw new InvalidOperationException("Pilot:WebRoot is required.");
+    var files = new PhysicalFileProvider(Path.GetFullPath(configuredWebRoot));
+    app.Lifetime.ApplicationStopped.Register(files.Dispose);
+    var index = files.GetFileInfo("index.html").PhysicalPath
+        ?? throw new InvalidOperationException("The pilot web application has not been built.");
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
+    app.MapGet("/", () => Results.Redirect("/karne"));
+    app.MapGet("/karne", () => Results.File(index, "text/html; charset=utf-8"));
+    app.MapGet("/parola-belirle", () => Results.File(index, "text/html; charset=utf-8"));
 }
 
 app.Run();

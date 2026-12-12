@@ -77,7 +77,7 @@ done
 {
   printf '%s\n' '\getenv reader_password SCORECARD_READER_PASSWORD' \
     "SELECT set_config('scorecard.reader_password', :'reader_password', false) IS NOT NULL AS configured \gset"
-  cat "$schema/001-schema.sql" "$schema/002-seed.sql"
+  cat "$schema/001-schema.sql" "$root/src/CompanyScorecard.Api/Database/001-scorecard.sql" "$schema/002-seed.sql"
 } | SCORECARD_READER_PASSWORD="$reader_password" docker exec -i --env SCORECARD_READER_PASSWORD \
   "$container" psql -Xq --dbname scorecard --username scorecard_owner --set ON_ERROR_STOP=1 --single-transaction
 
