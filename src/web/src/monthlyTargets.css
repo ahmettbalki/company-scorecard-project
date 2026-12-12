@@ -1,0 +1,148 @@
+.target-window {
+  width: min(100%, 960px);
+}
+
+.target-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.target-navigation a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  border: 1px solid #7187a5;
+  background: #233d5f;
+  color: #edf4ff;
+  text-decoration: none;
+}
+
+.target-navigation a:focus-visible {
+  outline: 2px solid #9bc9ff;
+  outline-offset: 2px;
+}
+
+.monthly-targets {
+  display: grid;
+  gap: 14px;
+}
+
+.monthly-targets :is(h1, h2, p, dl, dd) {
+  margin: 0;
+}
+
+.target-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+
+.target-period,
+.target-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.target-panel {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: clamp(12px, 3vw, 24px);
+  border: 1px solid light-dark(#cbd6e5, #435672);
+  border-radius: 9px;
+  background: light-dark(#fff, #172439);
+}
+
+.target-panel button {
+  justify-self: start;
+}
+
+.target-panel h2 {
+  font-size: 15px;
+}
+
+.target-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 12px 20px;
+}
+
+.target-facts dt,
+.target-heading p {
+  color: light-dark(#4b5e76, #bdcbe0);
+}
+
+.target-facts dd {
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.target-form {
+  display: grid;
+  gap: 7px;
+}
+
+.monthly-targets label {
+  font-weight: 600;
+}
+
+.monthly-targets input {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid light-dark(#8696ae, #7187a5);
+  border-radius: 7px;
+  background: light-dark(#fff, #182842);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.monthly-targets input[aria-invalid="true"] {
+  border-color: light-dark(#a52331, #ffc5cc);
+}
+
+.monthly-targets input:focus-visible {
+  outline: 2px solid light-dark(#2464a9, #9bc9ff);
+  outline-offset: 2px;
+}
+
+.target-form-row .pilot-primary {
+  margin-top: 0;
+}
+
+.target-form-row input {
+  width: min(100%, 230px);
+}
+
+.target-history {
+  overflow: auto;
+}
+
+.target-history table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.target-history :is(td, th) {
+  padding: 9px 8px;
+  border-bottom: 1px solid light-dark(#cbd6e5, #435672);
+  text-align: start;
+}
+
+.target-history .target-money {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

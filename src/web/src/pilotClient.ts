@@ -1,5 +1,29 @@
 import { parseScorecard } from './scorecardClient';
 
+export interface PilotSession {
+  canReadScorecard: boolean;
+  canManageTargets: boolean;
+}
+
+export interface TargetHistoryEntry {
+  previousAmount: string | null;
+  amount: string;
+  actor: string;
+  changedAt: string;
+}
+
+export interface PilotTargetPeriod {
+  organization: string;
+  period: string;
+  currency: string;
+  timeZone: string;
+  minorUnits: number | null;
+  target: string | null;
+  revision: string | null;
+  previousYearCollected: string | null;
+  history: TargetHistoryEntry[];
+}
+
 export class PilotRequestError extends Error {
   constructor(readonly status: number, readonly code?: string) {
     super(code ?? 'pilot_request_failed');
@@ -19,22 +43,26 @@ async function get(action: string, signal?: AbortSignal) {
   return response.json() as Promise<unknown>;
 }
 
-async function post(action: string, payload?: object) {
-  const csrf = await get('csrf');
+async function write(action: string, payload?: object, method: 'POST' | 'PUT' = 'POST', signal?: AbortSignal) {
+  const csrf = await get('csrf', signal);
   if (!csrf || typeof csrf !== 'object' || !('token' in csrf) || typeof csrf.token !== 'string')
     throw new Error('Pilot request token is unavailable.');
   return check(await fetch('/api/pilot/' + action, {
-    method: 'POST',
+    method,
+    signal,
     cache: 'no-store',
     headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf.token },
     body: JSON.stringify(payload ?? {}),
   }));
 }
 
-function readSession(data: unknown) {
+function readSession(data: unknown): PilotSession {
   if (data && typeof data === 'object' && 'canReadScorecard' in data
       && typeof data.canReadScorecard === 'boolean')
-    return { canReadScorecard: data.canReadScorecard };
+    return {
+      canReadScorecard: data.canReadScorecard,
+      canManageTargets: 'canManageTargets' in data && data.canManageTargets === true,
+    };
   throw new Error('Pilot session response is invalid.');
 }
 
@@ -43,15 +71,15 @@ export async function fetchSession(signal: AbortSignal) {
 }
 
 export async function login(email: string, password: string) {
-  return readSession(await (await post('login', { email, password })).json());
+  return readSession(await (await write('login', { email, password })).json());
 }
 
 export async function logout() {
-  await post('logout');
+  await write('logout');
 }
 
 export async function setPilotPassword(accountId: string, proof: string, password: string) {
-  await post('password', { accountId, proof, password });
+  await write('password', { accountId, proof, password });
 }
 
 export async function fetchPilotScorecard(signal: AbortSignal) {
@@ -60,4 +88,42 @@ export async function fetchPilotScorecard(signal: AbortSignal) {
       && typeof data.organization === 'string')
     return { ...parseScorecard(data.scorecard), organization: data.organization };
   throw new Error('Pilot scorecard response is invalid.');
+}
+
+const decimal = /^[0-9]+(?:\.[0-9]+)?$/;
+
+function isDecimal(value: unknown): value is string {
+  return typeof value === 'string' && decimal.test(value);
+}
+
+function isHistoryEntry(value: unknown): value is TargetHistoryEntry {
+  if (!value || typeof value !== 'object') return false;
+  const entry = value as Record<string, unknown>;
+  return (entry.previousAmount === null || isDecimal(entry.previousAmount))
+    && isDecimal(entry.amount)
+    && typeof entry.actor === 'string'
+    && typeof entry.changedAt === 'string' && Number.isFinite(Date.parse(entry.changedAt));
+}
+
+export async function fetchPilotTargets(period: string | null, signal: AbortSignal): Promise<PilotTargetPeriod> {
+  const data = await get(period === null ? 'targets' : 'targets?period=' + encodeURIComponent(period), signal);
+  if (!data || typeof data !== 'object') throw new Error('Pilot target response is invalid.');
+  const response = data as Record<string, unknown>;
+  if (typeof response.organization !== 'string'
+    || typeof response.period !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(response.period)
+    || (period !== null && response.period !== period)
+    || typeof response.currency !== 'string' || !/^[A-Z]{3}$/.test(response.currency)
+    || typeof response.timeZone !== 'string'
+    || (response.minorUnits !== null && (typeof response.minorUnits !== 'number'
+      || !Number.isInteger(response.minorUnits) || response.minorUnits < 0 || response.minorUnits > 4))
+    || !(response.target === null && response.revision === null
+      || isDecimal(response.target) && typeof response.revision === 'string' && /^[1-9][0-9]*$/.test(response.revision))
+    || (response.previousYearCollected !== null && !isDecimal(response.previousYearCollected))
+    || !Array.isArray(response.history) || !response.history.every(isHistoryEntry))
+    throw new Error('Pilot target response is invalid.');
+  return data as PilotTargetPeriod;
+}
+
+export async function savePilotTarget(period: string, amount: string, expectedRevision: string | null, signal: AbortSignal) {
+  await write('targets/' + encodeURIComponent(period), { amount, expectedRevision }, 'PUT', signal);
 }

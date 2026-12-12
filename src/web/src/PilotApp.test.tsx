@@ -39,6 +39,46 @@ afterEach(() => {
 });
 
 describe('pilot access', () => {
+  it('offers the target screen to owners on the scorecard', async () => {
+    requests({
+      session: () => json({ canReadScorecard: true, canManageTargets: true }),
+      scorecard: () => json(scorecard),
+    });
+    render(<PilotApp />);
+    const link = await screen.findByRole('link', { name: 'Hedefler' });
+    expect(link.getAttribute('href')).toBe('/hedefler');
+  });
+
+  it('denies the target screen to members without target permission', async () => {
+    const targets = vi.fn(() => json({}));
+    requests({ session: () => json({ canReadScorecard: true, canManageTargets: false }), targets });
+    render(<PilotApp view="targets" />);
+    expect(await screen.findByRole('heading', { name: 'Hedeflere erişiminiz yok' })).toBeDefined();
+    expect(targets).not.toHaveBeenCalled();
+  });
+
+  it.each([401, 403])('drops visible targets after access is lost (%s)', async (status) => {
+    requests({
+      session: () => json({ canReadScorecard: true, canManageTargets: true }),
+      targets: () => json({
+        organization: 'Atlas Atölye', period: '2026-12', currency: 'TRY', timeZone: 'Europe/Istanbul',
+        minorUnits: 2, target: '100000', revision: '1', previousYearCollected: '82500',
+        history: [{ actor: 'owner@pilot.test', changedAt: '2026-12-12T12:00:00Z', previousAmount: null, amount: '100000' }],
+      }),
+      '2026-12': () => json({}, status),
+    });
+    render(<PilotApp view="targets" />);
+    const amount = await screen.findByLabelText('Aylık hedef (TL)');
+    fireEvent.change(amount, { target: { value: '50.000' } });
+    expect(screen.getByText('owner@pilot.test')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('heading', {
+      name: status === 401 ? 'Oturum aç' : 'Hedeflere erişiminiz yok',
+    })).toBeDefined();
+    expect(screen.queryByText('owner@pilot.test')).toBeNull();
+    expect(screen.queryByLabelText('Aylık hedef (TL)')).toBeNull();
+  });
+
   it('validates fields and prevents duplicate submission while signing in', async () => {
     let resolveLogin!: (response: Response) => void;
     const response = new Promise<Response>((resolve) => { resolveLogin = resolve; });
