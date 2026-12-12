@@ -17,4 +17,8 @@ public static class DemoAccess
 
         return address is not null && IPAddress.IsLoopback(address);
     }
+
+    public static bool AllowsHost(string host) =>
+        host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+        || host is "127.0.0.1" or "[::1]" or "::1";
 }

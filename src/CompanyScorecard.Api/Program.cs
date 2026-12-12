@@ -33,7 +33,8 @@ if (DemoAccess.IsEnabled(app.Environment.EnvironmentName, app.Configuration.GetV
 {
     app.Use(async (context, next) =>
     {
-        if (!DemoAccess.AllowsAddress(context.Connection.RemoteIpAddress))
+        if (!DemoAccess.AllowsAddress(context.Connection.RemoteIpAddress)
+            || !DemoAccess.AllowsHost(context.Request.Host.Host))
         {
             context.Response.StatusCode = StatusCodes.Status404NotFound;
             return;

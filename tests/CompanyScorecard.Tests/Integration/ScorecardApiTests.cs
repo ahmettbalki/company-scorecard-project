@@ -56,6 +56,16 @@ public sealed class ScorecardApiTests(PostgresFixture fixture) : IClassFixture<P
     }
 
     [Fact]
+    public async Task LoopbackWithNonlocalHostCannotReachDemoApi()
+    {
+        await fixture.ResetAsync();
+        await using var host = CreateHost("Testing");
+        var rejected = await SendDemoRequestAsync(host, "/api/demo/scorecard", IPAddress.Loopback, "example.invalid");
+
+        Assert.Equal(StatusCodes.Status404NotFound, rejected.Response.StatusCode);
+    }
+
+    [Fact]
     public async Task ReadRoleCannotCrossTenantBoundary()
     {
         await fixture.ResetAsync();
@@ -98,16 +108,21 @@ public sealed class ScorecardApiTests(PostgresFixture fixture) : IClassFixture<P
     private async Task<ScorecardSnapshot> ReadDemoAsync()
     {
         await using var host = CreateHost("Testing");
-        var context = await host.Server.SendAsync(request =>
-        {
-            request.Connection.RemoteIpAddress = IPAddress.Loopback;
-            request.Request.Method = HttpMethods.Get;
-            request.Request.Path = "/api/demo/scorecard";
-        }, TestContext.Current.CancellationToken);
+        var context = await SendDemoRequestAsync(host, "/api/demo/scorecard", IPAddress.Loopback, "127.0.0.1:8080");
 
         Assert.Equal(StatusCodes.Status200OK, context.Response.StatusCode);
         var result = await JsonSerializer.DeserializeAsync<ScorecardSnapshot>(
             context.Response.Body, new JsonSerializerOptions(JsonSerializerDefaults.Web), TestContext.Current.CancellationToken);
         return Assert.IsType<ScorecardSnapshot>(result);
     }
+
+    private static Task<HttpContext> SendDemoRequestAsync(
+        WebApplicationFactory<Program> host, string path, IPAddress address, string hostHeader) =>
+        host.Server.SendAsync(request =>
+        {
+            request.Connection.RemoteIpAddress = address;
+            request.Request.Method = HttpMethods.Get;
+            request.Request.Path = path;
+            request.Request.Host = new HostString(hostHeader);
+        }, TestContext.Current.CancellationToken);
 }

@@ -19,4 +19,18 @@ public sealed class DemoAccessTests
         var address = ip is null ? null : IPAddress.Parse(ip);
         Assert.Equal(expected, DemoAccess.IsEnabled(environment, enabled) && DemoAccess.AllowsAddress(address));
     }
+
+    [Theory]
+    [InlineData("localhost", true)]
+    [InlineData("LOCALHOST", true)]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("[::1]", true)]
+    [InlineData("::1", true)]
+    [InlineData("example.invalid", false)]
+    [InlineData("localhost.example.invalid", false)]
+    [InlineData("", false)]
+    public void AllowsOnlyLocalHostNames(string host, bool expected)
+    {
+        Assert.Equal(expected, DemoAccess.AllowsHost(host));
+    }
 }
