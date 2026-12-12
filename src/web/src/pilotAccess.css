@@ -76,3 +76,9 @@ body:has(.pilot-content) {
 .scorecard-chrome:has(.pilot-signout) {
   flex-wrap: wrap;
 }
+
+.pilot-organization {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

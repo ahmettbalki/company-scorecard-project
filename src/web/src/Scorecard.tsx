@@ -78,8 +78,8 @@ export function Scorecard({ loadScorecard = fetchScorecard, onLoadError, headerA
     <div className="scorecard-window">
       <header className="scorecard-chrome">
         <span className="brand">ŞİRKET <span>KARNESİ</span></span>
+        {organization && <span className="pilot-organization">{organization}</span>}
         {period && <span className="period">
-          {organization && organization + ' · '}
           {monthFormat.format(new Date(period + '-01T00:00:00Z'))}
         </span>}
         {headerAction}
