@@ -1,0 +1,152 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PilotApp } from './PilotApp';
+
+const scorecard = {
+  organization: 'Atlas Atölye',
+  scorecard: { period: '2026-12', currency: 'TRY', target: '100000', collected: '25000', progressPercent: '25' },
+};
+
+function json(data: object, status = 200) {
+  return new Response(JSON.stringify(data), { status });
+}
+
+function requests(routes: Record<string, (init?: RequestInit) => Response | Promise<Response>>) {
+  const fetch = vi.fn((url: string, init?: RequestInit) => {
+    const action = url.split('/').at(-1)!;
+    if (action === 'csrf') return Promise.resolve(json({ token: 'csrf-test' }));
+    if (action === 'session' && !routes.session) return Promise.resolve(json({}, 401));
+    if (!routes[action]) throw new Error('Unexpected pilot request: ' + action);
+    return Promise.resolve(routes[action](init));
+  });
+  vi.stubGlobal('fetch', fetch);
+  return fetch;
+}
+
+async function fillLogin() {
+  fireEvent.change(await screen.findByLabelText('E-posta'), { target: { value: 'pilot@example.test' } });
+  fireEvent.change(screen.getByLabelText('Parola'), { target: { value: 'Example-12!' } });
+}
+
+function submitLogin() {
+  fireEvent.click(screen.getByRole('button', { name: 'Giriş yap' }));
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('pilot access', () => {
+  it('validates fields and prevents duplicate submission while signing in', async () => {
+    let resolveLogin!: (response: Response) => void;
+    const response = new Promise<Response>((resolve) => { resolveLogin = resolve; });
+    const fetch = requests({ login: () => response });
+    render(<PilotApp />);
+
+    await screen.findByLabelText('E-posta');
+    submitLogin();
+    expect(screen.getByText('E-posta adresinizi girin.')).toBeDefined();
+    expect(screen.getByText('Parolanızı girin.')).toBeDefined();
+    fireEvent.change(screen.getByLabelText('E-posta'), { target: { value: 'invalid' } });
+    submitLogin();
+    expect(screen.getByText('Geçerli bir e-posta adresi girin.')).toBeDefined();
+
+    await fillLogin();
+    submitLogin();
+    expect(await screen.findByText('Giriş yapılıyor…')).toBeDefined();
+    expect((screen.getByRole('button', { name: 'Giriş yap' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.submit(screen.getByRole('button', { name: 'Giriş yap' }).closest('form')!);
+    await waitFor(() => expect(fetch.mock.calls.filter(([url]) => url.endsWith('/login'))).toHaveLength(1));
+    resolveLogin(json({ canReadScorecard: false }));
+    expect(await screen.findByRole('heading', { name: 'Karneye erişiminiz yok' })).toBeDefined();
+  });
+
+  it('shows a generic login error and permits retry', async () => {
+    const login = vi.fn()
+      .mockImplementationOnce(() => json({ code: 'pilot_login_invalid' }, 401))
+      .mockImplementationOnce(() => json({ code: 'pilot_login_unavailable' }, 503))
+      .mockImplementation(() => json({ canReadScorecard: true }));
+    requests({ login, scorecard: () => json(scorecard) });
+    render(<PilotApp />);
+    await fillLogin();
+    submitLogin();
+    expect((await screen.findByRole('alert')).textContent).toBe('E-posta veya parola hatalı.');
+    submitLogin();
+    expect(await screen.findByText('Giriş şu anda yapılamıyor. Tekrar deneyin.')).toBeDefined();
+    submitLogin();
+    expect(await screen.findByText('25.000 TL')).toBeDefined();
+  });
+
+  it.each([true, false])('shows the organization scorecard or access denied after login (%s)', async (allowed) => {
+    const response = vi.fn(() => json(scorecard));
+    requests({ login: () => json({ canReadScorecard: allowed }), scorecard: response });
+    render(<PilotApp />);
+    await fillLogin();
+    submitLogin();
+    if (allowed) {
+      expect(await screen.findByText(/Atlas Atölye/)).toBeDefined();
+      expect(screen.getByText('100.000 TL')).toBeDefined();
+    } else {
+      expect(await screen.findByRole('heading', { name: 'Karneye erişiminiz yok' })).toBeDefined();
+      expect(screen.queryByText('100.000 TL')).toBeNull();
+      expect(response).not.toHaveBeenCalled();
+    }
+  });
+
+  it('clears the scorecard when the session is lost', async () => {
+    requests({
+      session: () => json({ canReadScorecard: true }),
+      scorecard: () => json(scorecard),
+      logout: () => json({}, 401),
+    });
+    render(<PilotApp />);
+    expect(await screen.findByText('100.000 TL')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Çıkış yap' }));
+    expect(await screen.findByRole('heading', { name: 'Oturum aç' })).toBeDefined();
+    expect(screen.queryByText('100.000 TL')).toBeNull();
+  });
+
+  it('retries a failed scorecard load', async () => {
+    const response = vi.fn()
+      .mockImplementationOnce(() => json({ code: 'scorecard_data_unavailable' }, 503))
+      .mockImplementation(() => json(scorecard));
+    requests({ session: () => json({ canReadScorecard: true }), scorecard: response });
+    render(<PilotApp />);
+    expect(await screen.findByText('Karne yüklenemedi.')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }));
+    expect(await screen.findByText('25.000 TL')).toBeDefined();
+  });
+
+  it('supports a keyboard login and logout flow with labeled fields', async () => {
+    requests({
+      login: () => json({ canReadScorecard: true }),
+      scorecard: () => json(scorecard),
+      logout: () => new Response(null, { status: 204 }),
+    });
+    render(<PilotApp />);
+    await fillLogin();
+    const loginButton = screen.getByRole('button', { name: 'Giriş yap' });
+    loginButton.focus();
+    expect(document.activeElement).toBe(loginButton);
+    fireEvent.submit(loginButton.closest('form')!);
+    const logoutButton = await screen.findByRole('button', { name: 'Çıkış yap' });
+    logoutButton.focus();
+    expect(document.activeElement).toBe(logoutButton);
+    fireEvent.click(logoutButton);
+    expect(await screen.findByRole('heading', { name: 'Oturum aç' })).toBeDefined();
+  });
+
+  it.each([true, false])('submits password setup and handles an expired link (%s)', async (valid) => {
+    requests({
+      password: () => valid ? new Response(null, { status: 204 }) : json({ code: 'pilot_password_link_invalid' }, 400),
+    });
+    render(<PilotApp passwordLink={{ accountId: 'account', proof: 'example-proof' }} />);
+    fireEvent.change(screen.getByLabelText('Yeni parola'), { target: { value: 'Example-12345!' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Parolayı kaydet' }));
+    if (valid)
+      expect(await screen.findByText('Parolanız kaydedildi.')).toBeDefined();
+    else
+      expect((await screen.findByRole('alert')).textContent).toContain('Bağlantı geçersiz veya süresi dolmuş');
+  });
+});

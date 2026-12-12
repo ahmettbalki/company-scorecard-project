@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { fetchScorecard, scorecardErrorMessage, type ScorecardData } from './scorecardClient';
 
 type ViewState = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ready'; data: ScorecardData };
@@ -49,30 +49,40 @@ function Figures({ data }: { data: ScorecardData }) {
   );
 }
 
-export function Scorecard() {
+export function Scorecard({ loadScorecard = fetchScorecard, onLoadError, headerAction }: {
+  loadScorecard?: typeof fetchScorecard;
+  onLoadError?: (error: unknown) => boolean;
+  headerAction?: ReactNode;
+} = {}) {
   const [state, setState] = useState<ViewState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
-    void fetchScorecard(controller.signal).then(
+    void loadScorecard(controller.signal).then(
       (data) => {
         if (!controller.signal.aborted) setState({ kind: 'ready', data });
       },
       (error: unknown) => {
-        if (!controller.signal.aborted) setState({ kind: 'error', message: scorecardErrorMessage(error) });
+        if (!controller.signal.aborted && !onLoadError?.(error))
+          setState({ kind: 'error', message: scorecardErrorMessage(error) });
       },
     );
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, loadScorecard, onLoadError]);
 
-  const period = state.kind === 'ready' ? state.data.period : '2026-12';
+  const period = state.kind === 'ready' ? state.data.period : loadScorecard === fetchScorecard ? '2026-12' : null;
+  const organization = state.kind === 'ready' ? state.data.organization : undefined;
 
   return (
     <div className="scorecard-window">
       <header className="scorecard-chrome">
         <span className="brand">ŞİRKET <span>KARNESİ</span></span>
-        <span className="period">{monthFormat.format(new Date(`${period}-01T00:00:00Z`))}</span>
+        {period && <span className="period">
+          {organization && organization + ' · '}
+          {monthFormat.format(new Date(period + '-01T00:00:00Z'))}
+        </span>}
+        {headerAction}
       </header>
       <main className="scorecard-body">
         <h1>Aylık karne</h1>
