@@ -29,6 +29,14 @@ builder.Services.AddSingleton<PilotOrganizationQueries>();
 builder.Services.AddSingleton<TargetQueries>();
 builder.Services.AddSingleton<CollectionQueries>();
 builder.Services.AddSingleton<ScorecardReadService>();
+builder.Services.AddSingleton(provider =>
+{
+    var configuration = provider.GetRequiredService<IConfiguration>();
+    var connectionString = configuration.GetConnectionString("PilotTargets")
+        ?? throw new InvalidOperationException("The pilot target PostgreSQL connection is required.");
+    return new MonthlyTargetStore(NpgsqlDataSource.Create(connectionString));
+});
+builder.Services.AddSingleton<MonthlyTargetService>();
 builder.Services.AddSingleton(TimeProvider.System);
 
 var app = builder.Build();
@@ -111,7 +119,7 @@ if (pilotEnabled)
     app.UseAuthentication();
     app.UseRateLimiter();
     app.UseAuthorization();
-    app.MapPilotEndpoints();
+    app.MapPilotEndpoints(!string.IsNullOrWhiteSpace(app.Configuration.GetConnectionString("PilotTargets")));
 
     var configuredWebRoot = app.Configuration["Pilot:WebRoot"]
         ?? throw new InvalidOperationException("Pilot:WebRoot is required.");
@@ -122,6 +130,7 @@ if (pilotEnabled)
     app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
     app.MapGet("/", () => Results.Redirect("/karne"));
     app.MapGet("/karne", () => Results.File(index, "text/html; charset=utf-8"));
+    app.MapGet("/hedefler", () => Results.File(index, "text/html; charset=utf-8"));
     app.MapGet("/parola-belirle", () => Results.File(index, "text/html; charset=utf-8"));
 }
 

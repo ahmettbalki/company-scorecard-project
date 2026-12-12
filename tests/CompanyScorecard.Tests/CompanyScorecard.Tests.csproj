@@ -15,6 +15,7 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
     <ProjectReference Include="../../src/CompanyScorecard.Api/CompanyScorecard.Api.csproj" />
     <Content Include="../../src/CompanyScorecard.Api/Database/001-scorecard.sql" Link="Database/001-scorecard.sql" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../src/CompanyScorecard.Api/Database/002-monthly-targets.sql" Link="Database/002-monthly-targets.sql" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../src/CompanyScorecard.Api/Demo/Database/*.sql"
              Link="Database/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Scorecard } from './Scorecard';
+import { MonthlyTargets } from './MonthlyTargets';
 import {
-  fetchPilotScorecard, fetchSession, login, logout, PilotRequestError, setPilotPassword,
+  fetchPilotScorecard, fetchSession, login, logout, PilotRequestError, setPilotPassword, type PilotSession,
 } from './pilotClient';
 
 type PasswordLink = { accountId: string; proof: string };
@@ -9,11 +10,11 @@ type Session =
   | { kind: 'loading' }
   | { kind: 'unavailable' }
   | { kind: 'anonymous'; notice?: string }
-  | { kind: 'signed-in'; canReadScorecard: boolean };
+  | ({ kind: 'signed-in' } & PilotSession);
 
-function Window({ children, action }: { children: ReactNode; action?: ReactNode }) {
+function Window({ children, action, wide }: { children: ReactNode; action?: ReactNode; wide?: boolean }) {
   return (
-    <div className="scorecard-window">
+    <div className={wide ? 'scorecard-window target-window' : 'scorecard-window'}>
       <header className="scorecard-chrome">
         <span className="brand">ŞİRKET <span>KARNESİ</span></span>
         {action}
@@ -24,7 +25,7 @@ function Window({ children, action }: { children: ReactNode; action?: ReactNode 
 }
 
 function Login({ notice, onSignedIn }: {
-  notice?: string; onSignedIn: (canReadScorecard: boolean) => void;
+  notice?: string; onSignedIn: (session: PilotSession) => void;
 }) {
   const emailField = useRef<HTMLInputElement>(null);
   const passwordField = useRef<HTMLInputElement>(null);
@@ -52,7 +53,7 @@ function Login({ notice, onSignedIn }: {
 
     setPending(true);
     try {
-      onSignedIn((await login(email.value.trim(), password.value)).canReadScorecard);
+      onSignedIn(await login(email.value.trim(), password.value));
     } catch (error) {
       if (error instanceof PilotRequestError && error.code === 'pilot_login_invalid')
         setFeedback('E-posta veya parola hatalı.');
@@ -138,10 +139,13 @@ function PasswordSetup({ link, onDone }: { link: PasswordLink; onDone: () => voi
   );
 }
 
-export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
+export function PilotApp({ passwordLink, view = 'scorecard' }: {
+  passwordLink?: PasswordLink; view?: 'scorecard' | 'targets';
+}) {
   const [link, setLink] = useState(passwordLink);
   const [session, setSession] = useState<Session>({ kind: 'loading' });
-  const [sessionCheck, setSessionCheck] = useState({ wasSignedIn: false });
+  const [sessionCheck, setSessionCheck] = useState({ wasSignedIn: false, preserveTargets: false });
+  const [targetSessionCheck, setTargetSessionCheck] = useState<'idle' | 'checking' | 'unavailable'>('idle');
   const pendingSessionRequest = useRef<AbortController | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
@@ -151,10 +155,20 @@ export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
     const controller = new AbortController();
     pendingSessionRequest.current = controller;
     void fetchSession(controller.signal).then(
-      (data) => { if (!controller.signal.aborted) setSession({ kind: 'signed-in', ...data }); },
+      (data) => {
+        if (controller.signal.aborted) return;
+        setSession({ kind: 'signed-in', ...data });
+        setTargetSessionCheck('idle');
+      },
       (error: unknown) => {
         if (controller.signal.aborted) return;
-        setSession(error instanceof PilotRequestError && error.status === 401
+        const expired = error instanceof PilotRequestError && error.status === 401;
+        if (!expired && sessionCheck.preserveTargets) {
+          setTargetSessionCheck('unavailable');
+          return;
+        }
+        setTargetSessionCheck('idle');
+        setSession(expired
           ? { kind: 'anonymous', notice: sessionCheck.wasSignedIn
             ? 'Oturumunuz sona erdi. Yeniden giriş yapın.' : undefined }
           : { kind: 'unavailable' });
@@ -166,19 +180,23 @@ export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
     };
   }, [sessionCheck, link]);
 
-  const recheckSession = useCallback((wasSignedIn: boolean) => {
-    setSession({ kind: 'loading' });
-    setSessionCheck({ wasSignedIn });
+  const recheckSession = useCallback((wasSignedIn: boolean, preserveTargets = false) => {
+    pendingSessionRequest.current?.abort();
+    if (!preserveTargets) setSession({ kind: 'loading' });
+    setTargetSessionCheck(preserveTargets ? 'checking' : 'idle');
+    setSessionCheck({ wasSignedIn, preserveTargets });
   }, []);
+
+  const preserveTargets = view === 'targets' && session.kind === 'signed-in' && session.targetScope !== null;
 
   useEffect(() => {
     if (session.kind !== 'signed-in') return;
 
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') recheckSession(true);
+      if (document.visibilityState === 'visible') recheckSession(true, preserveTargets);
     };
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) recheckSession(true);
+      if (event.persisted) recheckSession(true, preserveTargets);
     };
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pageshow', onPageShow);
@@ -186,20 +204,37 @@ export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('pageshow', onPageShow);
     };
-  }, [session.kind, recheckSession]);
+  }, [session.kind, preserveTargets, recheckSession]);
 
   const handleScorecardError = useCallback((error: unknown) => {
     if (!(error instanceof PilotRequestError)) return false;
     if (error.status === 401) {
+      pendingSessionRequest.current?.abort();
+      setTargetSessionCheck('idle');
       setSession({ kind: 'anonymous', notice: 'Oturumunuz sona erdi. Yeniden giriş yapın.' });
       return true;
     }
     if (error.status === 403) {
-      setSession({ kind: 'signed-in', canReadScorecard: false });
+      setSession({ kind: 'signed-in', canReadScorecard: false, canManageTargets: false, targetScope: null });
       return true;
     }
     return false;
   }, []);
+
+  const handleTargetError = useCallback((error: unknown) => {
+    if (!(error instanceof PilotRequestError)) return false;
+    if (error.status === 401) return handleScorecardError(error);
+    if (error.status !== 403) return false;
+    pendingSessionRequest.current?.abort();
+    if (error.code === 'pilot_target_scope_changed') {
+      recheckSession(true);
+      return true;
+    }
+    setSession((current) => current.kind === 'signed-in'
+      ? { ...current, canManageTargets: false, targetScope: null } : current);
+    setTargetSessionCheck('idle');
+    return true;
+  }, [handleScorecardError, recheckSession]);
 
   async function signOut() {
     setSigningOut(true);
@@ -215,6 +250,7 @@ export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
       setSigningOut(false);
     }
     pendingSessionRequest.current?.abort();
+    setTargetSessionCheck('idle');
     setSession({ kind: 'anonymous' });
   }
 
@@ -234,8 +270,8 @@ export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
       </Window>
     );
   if (session.kind === 'anonymous')
-    return <Login notice={session.notice} onSignedIn={(canReadScorecard) => {
-      setSession({ kind: 'signed-in', canReadScorecard });
+    return <Login notice={session.notice} onSignedIn={(capabilities) => {
+      setSession({ kind: 'signed-in', ...capabilities });
     }} />;
 
   const signOutAction = (
@@ -245,8 +281,41 @@ export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
       {logoutError && <p role="alert">{logoutError}</p>}
     </div>
   );
+  if (view === 'targets') {
+    const targetActions = (
+      <div className="target-navigation">
+        {session.canReadScorecard && <a href="/karne">Karne</a>}
+        {signOutAction}
+      </div>
+    );
+    return session.targetScope !== null ? (
+      <Window action={targetActions} wide>
+        {targetSessionCheck === 'checking' && <p role="status">Oturum denetleniyor…</p>}
+        {targetSessionCheck === 'unavailable' && (
+          <>
+            <p className="pilot-error" role="alert">Oturum denetlenemedi.</p>
+            <button className="pilot-primary" type="button" onClick={() => recheckSession(true, true)}>Tekrar dene</button>
+          </>
+        )}
+        <div hidden={targetSessionCheck !== 'idle'}>
+          <MonthlyTargets key={session.targetScope} scope={session.targetScope} onAccessError={handleTargetError} />
+        </div>
+      </Window>
+    ) : (
+      <Window action={targetActions}>
+        <h1>Hedeflere erişiminiz yok</h1>
+        <p>Kurum hedeflerini kurum sahibi düzenleyebilir.</p>
+      </Window>
+    );
+  }
+  const scorecardActions = session.canManageTargets ? (
+    <div className="target-navigation">
+      <a href="/hedefler">Hedefler</a>
+      {signOutAction}
+    </div>
+  ) : signOutAction;
   return session.canReadScorecard ? (
-    <Scorecard loadScorecard={fetchPilotScorecard} onLoadError={handleScorecardError} headerAction={signOutAction} />
+    <Scorecard loadScorecard={fetchPilotScorecard} onLoadError={handleScorecardError} headerAction={scorecardActions} />
   ) : (
     <Window action={signOutAction}>
       <h1>Karneye erişiminiz yok</h1>

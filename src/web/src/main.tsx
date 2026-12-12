@@ -4,6 +4,7 @@ import { PilotApp } from './PilotApp';
 import { Scorecard } from './Scorecard';
 import './scorecard.css';
 import './pilotAccess.css';
+import './monthlyTargets.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Scorecard root is missing.');
@@ -18,6 +19,8 @@ if (isPasswordSetup) window.history.replaceState(null, '', path);
 
 createRoot(root).render(
   <StrictMode>
-    {path === '/karne' || isPasswordSetup ? <PilotApp passwordLink={passwordLink} /> : <Scorecard />}
+    {path === '/karne' || path === '/hedefler' || isPasswordSetup
+      ? <PilotApp passwordLink={passwordLink} view={path === '/hedefler' ? 'targets' : 'scorecard'} />
+      : <Scorecard />}
   </StrictMode>,
 );

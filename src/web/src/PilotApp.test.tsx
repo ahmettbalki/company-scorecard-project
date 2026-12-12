@@ -39,6 +39,142 @@ afterEach(() => {
 });
 
 describe('pilot access', () => {
+  it('offers the target screen to owners on the scorecard', async () => {
+    requests({
+      session: () => json({ canReadScorecard: true, canManageTargets: true, targetScope: 'atlas-owner' }),
+      scorecard: () => json(scorecard),
+    });
+    render(<PilotApp />);
+    const link = await screen.findByRole('link', { name: 'Hedefler' });
+    expect(link.getAttribute('href')).toBe('/hedefler');
+  });
+
+  it('denies the target screen to members without target permission', async () => {
+    const targets = vi.fn(() => json({}));
+    requests({ session: () => json({ canReadScorecard: true, canManageTargets: false }), targets });
+    render(<PilotApp view="targets" />);
+    expect(await screen.findByRole('heading', { name: 'Hedeflere erişiminiz yok' })).toBeDefined();
+    expect(targets).not.toHaveBeenCalled();
+  });
+
+  it.each([401, 403])('drops visible targets after access is lost (%s)', async (status) => {
+    requests({
+      session: () => json({ canReadScorecard: true, canManageTargets: true, targetScope: 'atlas-owner' }),
+      targets: () => json({
+        organization: 'Atlas Atölye', period: '2026-12', currency: 'TRY', timeZone: 'Europe/Istanbul',
+        minorUnits: 2, target: '100000', revision: '1', previousYearCollected: '82500',
+        history: [{ actor: 'owner@pilot.test', changedAt: '2026-12-12T12:00:00Z', previousAmount: null, amount: '100000' }],
+      }),
+      '2026-12': () => json({}, status),
+    });
+    render(<PilotApp view="targets" />);
+    const amount = await screen.findByLabelText('Aylık hedef (TL)');
+    fireEvent.change(amount, { target: { value: '50.000' } });
+    expect(screen.getByText('owner@pilot.test')).toBeDefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByRole('heading', {
+      name: status === 401 ? 'Oturum aç' : 'Hedeflere erişiminiz yok',
+    })).toBeDefined();
+    expect(screen.queryByText('owner@pilot.test')).toBeNull();
+    expect(screen.queryByLabelText('Aylık hedef (TL)')).toBeNull();
+  });
+
+  it('rechecks the session and clears an open form after scope changes', async () => {
+    const session = vi.fn()
+      .mockImplementationOnce(() => json({ canReadScorecard: true, canManageTargets: true, targetScope: 'atlas-owner' }))
+      .mockImplementation(() => json({ canReadScorecard: true, canManageTargets: true, targetScope: 'deniz-owner' }));
+    const targets = (init?: RequestInit) => {
+      const scope = new Headers(init?.headers).get('X-Pilot-Target-Scope');
+      return json({
+        organization: scope === 'atlas-owner' ? 'Atlas Atölye' : 'Deniz Atölye', period: '2026-12',
+        currency: 'TRY', timeZone: 'Europe/Istanbul', minorUnits: 2, target: null, revision: null,
+        previousYearCollected: null, history: [],
+      });
+    };
+    const write = vi.fn(() => json({ code: 'pilot_target_scope_changed' }, 403));
+    const fetch = requests({ session, targets, '2026-12': write });
+    render(<PilotApp view="targets" />);
+    expect(await screen.findByText('Atlas Atölye')).toBeDefined();
+    fireEvent.change(screen.getByLabelText('Aylık hedef (TL)'), { target: { value: '50.000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    expect(await screen.findByText('Deniz Atölye')).toBeDefined();
+    expect(screen.queryByText('Atlas Atölye')).toBeNull();
+    expect(screen.getByLabelText<HTMLInputElement>('Aylık hedef (TL)').value).toBe('');
+    expect(write).toHaveBeenCalledTimes(1);
+    const saveRequest = fetch.mock.calls.find(([url]) => url.endsWith('/targets/2026-12'));
+    expect(new Headers(saveRequest?.[1]?.headers).get('X-Pilot-Target-Scope')).toBe('atlas-owner');
+  });
+
+  it('preserves the selected period and failed draft during a same-account recheck', async () => {
+    let finishRecheck!: (response: Response) => void;
+    const rechecking = new Promise<Response>((resolve) => { finishRecheck = resolve; });
+    const permissions = { canReadScorecard: true, canManageTargets: true, targetScope: 'atlas-owner' };
+    const session = vi.fn().mockImplementationOnce(() => json(permissions)).mockImplementation(() => rechecking);
+    const target = {
+      organization: 'Atlas Atölye', currency: 'TRY', timeZone: 'Europe/Istanbul', minorUnits: 2,
+      target: '84000', revision: '1', previousYearCollected: null, history: [],
+    };
+    requests({
+      session,
+      targets: () => json({ ...target, period: '2026-12' }),
+      'targets?period=2026-11': () => json({ ...target, period: '2026-11' }),
+      '2026-11': () => json({ code: 'pilot_target_save_unavailable' }, 503),
+    });
+    render(<PilotApp view="targets" />);
+    await screen.findByLabelText('Aylık hedef (TL)');
+    fireEvent.change(screen.getByLabelText('Dönem'), { target: { value: '2026-11' } });
+    const amount = await screen.findByLabelText<HTMLInputElement>('Aylık hedef (TL)');
+    fireEvent.change(amount, { target: { value: '90.000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Kaydet' }));
+    await screen.findByText('Hedef kaydedilemedi. Tekrar deneyin.');
+
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(screen.getByRole('status').textContent).toBe('Oturum denetleniyor…');
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull();
+    await act(async () => { finishRecheck(json(permissions)); });
+
+    expect(screen.getByRole('heading', { name: 'Aylık gelir hedefleri' })).toBeDefined();
+    expect(screen.getByLabelText<HTMLInputElement>('Dönem').value).toBe('2026-11');
+    expect(screen.getByLabelText<HTMLInputElement>('Aylık hedef (TL)').value).toBe('90.000');
+    expect(screen.getByRole('alert').textContent).toBe('Hedef kaydedilemedi. Tekrar deneyin.');
+  });
+
+  it('keeps the target draft hidden until the newest recheck completes', async () => {
+    let finishOlder!: (response: Response) => void;
+    let finishNewest!: (response: Response) => void;
+    const older = new Promise<Response>((resolve) => { finishOlder = resolve; });
+    const newest = new Promise<Response>((resolve) => { finishNewest = resolve; });
+    const permissions = { canReadScorecard: true, canManageTargets: true, targetScope: 'atlas-owner' };
+    const session = vi.fn()
+      .mockImplementationOnce(() => json(permissions))
+      .mockReturnValueOnce(older)
+      .mockReturnValueOnce(newest);
+    requests({
+      session,
+      targets: () => json({
+        organization: 'Atlas Atölye', period: '2026-12', currency: 'TRY', timeZone: 'Europe/Istanbul',
+        minorUnits: 2, target: null, revision: null, previousYearCollected: null, history: [],
+      }),
+    });
+    render(<PilotApp view="targets" />);
+    const amount = await screen.findByLabelText<HTMLInputElement>('Aylık hedef (TL)');
+    fireEvent.change(amount, { target: { value: '90.000' } });
+
+    fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
+    expect(session).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull();
+
+    // Resolve the old request in the same task that starts the next session check.
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    finishOlder(json(permissions));
+    await waitFor(() => expect(session).toHaveBeenCalledTimes(3));
+    expect(screen.queryByRole('button', { name: 'Kaydet' })).toBeNull();
+
+    finishNewest(json(permissions));
+    await screen.findByRole('button', { name: 'Kaydet' });
+    expect(amount.value).toBe('90.000');
+  });
+
   it('validates fields and prevents duplicate submission while signing in', async () => {
     let resolveLogin!: (response: Response) => void;
     const response = new Promise<Response>((resolve) => { resolveLogin = resolve; });

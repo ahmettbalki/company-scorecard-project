@@ -19,6 +19,7 @@ public sealed class PilotPostgresFixture : IAsyncLifetime
 
     private DirectoryInfo? directory;
     public string Reader { get; private set; } = "";
+    public string TargetWriter { get; private set; } = "";
     public string Identity { get; private set; } = "";
     public string Operator { get; private set; } = "";
     public string Keys => Path.Combine(directory!.FullName, "keys");
@@ -39,6 +40,7 @@ public sealed class PilotPostgresFixture : IAsyncLifetime
         await File.WriteAllTextAsync(Path.Combine(WebRoot, "index.html"), "<title>Pilot Karne</title>", cancellationToken);
 
         Reader = await CreateRoleAsync("scorecard_reader");
+        TargetWriter = await CreateRoleAsync("pilot_target_writer");
         Identity = await CreateRoleAsync("pilot_identity_web");
         Operator = await CreateRoleAsync("pilot_operator");
         var schema = await File.ReadAllTextAsync(
@@ -68,6 +70,10 @@ public sealed class PilotPostgresFixture : IAsyncLifetime
             command.Parameters.AddWithValue("atlas", Guid.Parse(AtlasId));
             command.Parameters.AddWithValue("deniz", Guid.Parse(DenizId));
         });
+
+        var targetSchema = await File.ReadAllTextAsync(
+            Path.Combine(AppContext.BaseDirectory, "Database", "002-monthly-targets.sql"), cancellationToken);
+        await ExecuteOwnerAsync(targetSchema);
     }
 
     public Dictionary<string, string?> Config() => new()
@@ -77,6 +83,7 @@ public sealed class PilotPostgresFixture : IAsyncLifetime
         ["Pilot:KeyDirectory"] = Keys,
         ["Pilot:WebRoot"] = WebRoot,
         ["ConnectionStrings:Scorecard"] = Reader,
+        ["ConnectionStrings:PilotTargets"] = TargetWriter,
         ["ConnectionStrings:PilotIdentity"] = Identity,
         ["ConnectionStrings:PilotOperator"] = Operator,
     };
@@ -100,12 +107,12 @@ public sealed class PilotPostgresFixture : IAsyncLifetime
             Username = role,
             Password = Convert.ToHexString(RandomNumberGenerator.GetBytes(24)),
         };
-        // Role identifiers come from the three fixture constants and passwords are hex.
+        // Role names come from the fixture constants and passwords are hex.
         await ExecuteOwnerAsync($"CREATE ROLE {role} LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD '{connectionString.Password}';");
         return connectionString.ConnectionString;
     }
 
-    private async Task ExecuteOwnerAsync(string sql, Action<NpgsqlCommand>? configure = null)
+    internal async Task ExecuteOwnerAsync(string sql, Action<NpgsqlCommand>? configure = null)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var owner = new NpgsqlConnection(container.GetConnectionString());
