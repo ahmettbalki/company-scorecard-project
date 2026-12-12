@@ -13,13 +13,19 @@ public sealed class PostgresReadSession(NpgsqlDataSource source)
         await using var connection = await source.OpenConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(
             IsolationLevel.RepeatableRead, cancellationToken);
-        await using var scope = new NpgsqlCommand(
-            "SELECT set_config('scorecard.organization_id', @organization_id, true)", connection, transaction);
-        scope.Parameters.AddWithValue("organization_id", organizationId.ToString());
-        await scope.ExecuteNonQueryAsync(cancellationToken);
+        await ApplyOrganizationAsync(connection, transaction, organizationId, cancellationToken);
 
         var result = await read(connection, transaction);
         await transaction.CommitAsync(cancellationToken);
         return result;
+    }
+
+    internal static async Task ApplyOrganizationAsync(NpgsqlConnection connection, NpgsqlTransaction transaction,
+        Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var scope = new NpgsqlCommand(
+            "SELECT set_config('scorecard.organization_id', @organization_id, true)", connection, transaction);
+        scope.Parameters.AddWithValue("organization_id", organizationId.ToString());
+        await scope.ExecuteNonQueryAsync(cancellationToken);
     }
 }

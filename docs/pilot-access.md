@@ -16,6 +16,14 @@ dotnet ef database update --project src/CompanyScorecard.Api --context PilotIden
 
 Demo verisi ayrı yerel ve CI veritabanında tutulur. Pilot bağlantılarına demo verisi yüklenmez.
 
+### Aylık hedefleri etkinleştirme
+
+1. Yeni veya mevcut pilot veritabanında, tablo sahibi olmayan ve RLS atlama yetkisi bulunmayan `pilot_target_writer` giriş rolünü hazırla. Rolün parolası ve TLS bağlantısı diğer çalışma rollerinden ayrı olsun.
+2. `001-scorecard.sql` uygulanmış veritabanında şema sahibi bağlantısıyla `src/CompanyScorecard.Api/Database/002-monthly-targets.sql` dosyasını bir defa uygula. Geçiş, mevcut hedefleri ilk revizyonla erişilebilir kılar. Tarihçe ilk gerçek düzenlemeyle başlar.
+3. Pilot web sürecine rolün bağlantısını `ConnectionStrings__PilotTargets` olarak gizli bilgi deposundan ver. Bu bağlantıyla kurum sahibi hedefleri düzenler ve geçmişi görür. Bağlantı tanımlanana kadar 0002 pilot karnesi kullanılabilir.
+
+Hedef yazıcısı, bağlı kurumunda hedef ve tarihçe işlemleri için sınırlı izne sahiptir. Olay kaydı, aktörün kullanıcı kimliği ve işlem anındaki e-posta adresiyle UTC zaman damgasını içerir. Aktör bilgisi hedef geçmişinden yetkili kurum sahibine gösterilir.
+
 ## Hesap hazırlama
 
 Pilot sorumlusu önce alıcının kimliğini ve e-posta adresini mevcut kurumsal kanaldan doğrular. Operatör komutlarını ayrı `PilotOperator` bağlantısıyla çalıştır. Hesap hazırlamada kurum için dönen kimliği, sonra kullanıcıya ait e-postayı ve `Owner`, `Sales`, `Finance`, `Viewer` rollerinden birini kullan.
