@@ -25,6 +25,7 @@ builder.Services.AddSingleton(provider =>
     return NpgsqlDataSource.Create(connectionString);
 });
 builder.Services.AddSingleton<PostgresReadSession>();
+builder.Services.AddSingleton<PilotOrganizationQueries>();
 builder.Services.AddSingleton<TargetQueries>();
 builder.Services.AddSingleton<CollectionQueries>();
 builder.Services.AddSingleton<ScorecardReadService>();
