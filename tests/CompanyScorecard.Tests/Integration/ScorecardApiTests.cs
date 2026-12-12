@@ -45,6 +45,20 @@ public sealed class ScorecardApiTests(PostgresFixture fixture) : IClassFixture<P
         Assert.Equal(new ScorecardSnapshot("2026-12", "TRY", "100000", "0", "0"), await ReadDemoAsync());
     }
 
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, "0")]
+    public async Task MissingOrZeroTargetKeepsCollectedAmount(bool useZeroTarget, string? expectedTarget)
+    {
+        await fixture.ResetAsync();
+        await fixture.ExecuteOwnerAsync(useZeroTarget
+            ? "UPDATE monthly_targets SET amount = 0;"
+            : "DELETE FROM monthly_targets;");
+
+        Assert.Equal(new ScorecardSnapshot("2026-12", "TRY", expectedTarget, "25000", null),
+            await ReadDemoAsync());
+    }
+
     [Fact]
     public async Task ProductionDoesNotExposeDemo()
     {
