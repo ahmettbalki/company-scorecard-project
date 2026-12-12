@@ -249,6 +249,19 @@ public sealed class PilotAccessTests(PilotPostgresFixture fixture) : IClassFixtu
         Assert.True(permissions["AccessFailedCount"]);
     }
 
+    [Theory]
+    [InlineData("/karne/")]
+    [InlineData("/Karne")]
+    [InlineData("/Parola-Belirle/")]
+    public async Task PilotServerServesItsShellForAcceptedPathVariants(string path)
+    {
+        await using var host = CreateHost();
+        using var client = NewClient(host);
+        using var response = await client.GetAsync(path, Cancellation);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("Pilot Karne", await response.Content.ReadAsStringAsync(Cancellation));
+    }
+
     private static void AssertFinancialRecord(JsonElement record, string target, string collected)
     {
         Assert.Equal("2026-12", record.GetProperty("period").GetString());

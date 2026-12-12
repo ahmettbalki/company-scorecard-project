@@ -8,7 +8,7 @@ import './pilotAccess.css';
 const root = document.getElementById('root');
 if (!root) throw new Error('Scorecard root is missing.');
 
-const path = window.location.pathname;
+const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
 const isPasswordSetup = path === '/parola-belirle';
 const fragment = new URLSearchParams(window.location.hash.slice(1));
 const passwordLink = isPasswordSetup
