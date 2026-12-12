@@ -248,6 +248,40 @@ public sealed class PilotMonthlyTargetTests(PilotPostgresFixture fixture) : ICla
     }
 
     [Fact]
+    public async Task DeniesTargetAccessAfterRoleChangeWithPreviouslyIssuedScope()
+    {
+        await using var host = CreateHost();
+        using var browser = NewClient(host);
+        var account = await LoginAsync(browser, fixture.AtlasId);
+        const string period = "2032-07";
+        await AssertWriteAsync(browser, period, "100", null);
+        var original = await TargetAsync(browser, period);
+        var scope = Assert.Single(browser.DefaultRequestHeaders.GetValues("X-Pilot-Target-Scope"));
+
+        await fixture.ExecuteOwnerAsync("""
+            UPDATE pilot_identity."AspNetUsers" SET "Role" = 'Finance' WHERE "Id" = @account
+            """, command => command.Parameters.AddWithValue("account", account.Id));
+        using var session = await browser.GetAsync("/api/pilot/session", Cancellation);
+        Assert.Equal(HttpStatusCode.OK, session.StatusCode);
+        var membership = await JsonAsync(session);
+        Assert.True(membership.GetProperty("canReadScorecard").GetBoolean());
+        Assert.False(membership.GetProperty("canManageTargets").GetBoolean());
+        Assert.Equal(scope, Assert.Single(browser.DefaultRequestHeaders.GetValues("X-Pilot-Target-Scope")));
+
+        using var deniedRead = await browser.GetAsync(TargetPath + "?period=" + period, Cancellation);
+        Assert.Equal(HttpStatusCode.Forbidden, deniedRead.StatusCode);
+        using var deniedWrite = await WriteAsync(browser, period, "200", Text(original, "revision"));
+        Assert.Equal(HttpStatusCode.Forbidden, deniedWrite.StatusCode);
+
+        using var activeOwner = NewClient(host);
+        await LoginAsync(activeOwner, fixture.AtlasId);
+        var current = await TargetAsync(activeOwner, period);
+        Assert.Equal("100", Text(current, "target"));
+        Assert.Equal(Text(original, "revision"), Text(current, "revision"));
+        Assert.Equal(original.GetProperty("history").GetRawText(), current.GetProperty("history").GetRawText());
+    }
+
+    [Fact]
     public async Task KeepsTargetsAndHistoryInsideTheCurrentTenant()
     {
         await using var host = CreateHost();
