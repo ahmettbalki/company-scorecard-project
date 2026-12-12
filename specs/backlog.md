@@ -14,3 +14,6 @@ fix-2 lands here with `Deferred by: auto`). Nothing lands here without that deci
   — Recommendation: <the reviewer's action> — Deferred by: <name, or auto>, <YYYY-MM-DD>, <why>
   A decision deferred at bootstrap (its REPORT) uses Source: bootstrap <YYYY-MM-DD>.
 -->
+
+- **B-1** — Yeni iş sayısı, marj ve tahsilat oranı için hedef metriği ihtiyacını değerlendir. — Source: bootstrap 2026-12-12 — Recommendation: Pilot sonunda kullanıcı talebi ve veri yeterliliğine göre karar ver. — Deferred by: Kullanıcı, 2026-12-12, pilot bulguları beklenecek.
+- **B-2** — Kurum başına sabit abonelik için tutarı belirle. — Source: bootstrap 2026-12-12 — Recommendation: Pilot ve satış geri bildirimini fiyat kararında kullan. — Deferred by: Kullanıcı, 2026-12-12, pilot ve satış geri bildirimi beklenecek.

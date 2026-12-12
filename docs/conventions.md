@@ -1,39 +1,49 @@
-# Conventions
-
-> **Template — filled during bootstrap.** Only rules that are real: every rule here should be
-> either enforced by tooling (preferred) or checked in review. Aspirations don't belong here.
+# Kod ve veri kuralları
 
 ## Language
-<!-- Set at bootstrap (step 0) and mirrored in AGENTS.md. Changing it later is allowed — edit both
-     places; existing documents are not translated retroactively. -->
-- Chat language (interviews, sessions): <!-- e.g. Turkish -->
-- Document language (docs/, specs, plans, ADRs, review and verify reports): <!-- e.g. Turkish -->
-- Always English (protocol, not prose): ANEW core files, template headings and field labels,
-  `Status:` values (Draft / Approved / In progress / Shipped), `Approved by / on:`, `Source:`.
-- Code identifiers, branch names, commit messages: <!-- default English; decide consciously -->
-- Agent messages (handoff summaries, refusals, `Next:` lines): chat language; command names, file
-  paths and protocol fields verbatim.
+
+- Görüşme dili Türkçedir (`chat=tr`). Proje belgeleri, spec ve plan metinleri, ADR'ler ve inceleme raporları Türkçedir (`docs=tr`).
+- ANEW çekirdeği, şablon başlıkları ve protokol alanları İngilizce kalır. Buna `Status:` değerleri, `Approved by / on:`, `Source:` ve devir satırındaki `Next:` dahildir.
+- Kod tanımlayıcıları İngilizce alan sözlüğünü izler. Dal adları ve Conventional Commits mesajları İngilizcedir.
+- Ajanın devir açıklamaları Türkçe yazılır. Komut adları, dosya yolları ve protokol alanları olduğu gibi kullanılır.
 
 ## Language & framework versions
-<!-- Pin what matters. -->
+
+| Bileşen | Sürüm serisi |
+|---|---|
+| Sunucu | .NET 10 LTS SDK, ASP.NET Core 10, C# 14 |
+| Önyüz | React 19.3, TypeScript 6.0, Vite 8.4 |
+| Önyüz araçları | Node.js 24 LTS, npm 11 |
+| Veritabanı | PostgreSQL 18 |
+
+İlk uçtan uca iş, SDK ve paket sürümlerini proje yapılandırması ve kilit dosyalarında belirler. Geliştirme ve CI aynı onaylı serileri kullanır.
 
 ## Naming
-<!-- Files, types, tests, branches — whatever the team must keep consistent. -->
+
+- Kod ve API terimleri [İngilizce alan sözlüğünü](domain.md#ubiquitous-language) izler.
+- C# türleri, metotları ve açık özellikleri `PascalCase`, yerel değişken ve parametreleri `camelCase` kullanır.
+- TypeScript değişken ve işlevleri `camelCase` kullanır. React bileşenleri ve tür adları `PascalCase` kullanır.
+- PostgreSQL tablo ve sütun adları `snake_case` kullanır.
 
 ## Error handling
-<!-- The one blessed pattern. What never leaks to users. -->
+
+Beklenen API hataları uygun HTTP durumuyla, `ProblemDetails` gövdesi ve sabit bir hata koduyla döner. Arayüz hata kodunu Türkçe kullanıcı mesajına çevirir. Girdi doğrulaması alan hatasını, Excel doğrulaması satır hatasını gösterir. Beklenmeyen hatalarda kullanıcının göreceği mesaj ile izin verilen tanılama alanları [güvenlik kurallarını](security.md#input--output) izler.
 
 ## Data rules
-<!-- e.g. money/percentages use decimal types; timestamps are UTC; IDs are ... -->
+
+- Para C#'ta `decimal`, PostgreSQL'de `numeric(19,4)`, API'de ondalık metindir. Tutarlar kurumun para biriminin alt birimine göre doğrulanır.
+- Eşit taksitte tutar önce en küçük para birimlerine bölünür. Bölüm her takside verilir, kalan birimler ilk taksitlere sırayla birer birer eklenir. Böylece dağıtımın toplamı sözleşme tutarına eşit kalır.
+- Tahsilat ve gider tarihleri takvim tarihidir. API bu tarihleri `YYYY-MM-DD`, dönemleri `YYYY-MM` biçiminde taşır. Olay zamanları UTC tutulur; vade ve dönem sınırı kurumun saat dilimine göre hesaplanır.
+- Yönetim ekranları kurum para birimini ve Türkçe sayı biçimini kullanır. Varsayılan giriş görünümü bin ayracı kullanır ve kuruşu isteğe bağlı gösterir. Gösterim hassasiyeti saklanan tutarı değiştirmez.
 
 ## Known traps
-<!-- Starts empty. One line per trap of this stack that a builder can know up front:
-     "<trap> — <what to do instead> — from <spec/finding>". A line is added when triage marks a
-     finding real and the reviewer says a build-time rule would have caught it; the human
-     approves it at triage as Amendment A-n and the Developer writes it in the fix round.
-     Builders read this section before the first plan step.
-     A trap that tooling can catch moves to "Enforced by tooling" instead. -->
+
+- JavaScript `Number` parasal hassasiyeti kaybedebilir. Tutar API'de metin olarak taşınır ve hesap sunucuda yapılır. Kaynak: bootstrap.
+- UTC zamanı doğrudan aya yuvarlamak yerel gün sınırında yanlış dönem üretir. İş dönemi kurum saat dilimine bağlıdır. Kaynak: bootstrap.
+- Eşzamanlı kazanma işlemleri yinelenen iş ve kimlik üretebilir. Kurum kapsamındaki teklif numarası ve teklif–iş benzersizliği veritabanında korunur. Kaynak: bootstrap.
+- Ana kaydı kuruma göre filtrelemek ilişkili satırları korumaya yetmez. Sorgular ve veri ilişkileri birlikte kurum sınırını uygular. Kaynak: bootstrap.
+- Excel yerel biçimleri aynı metni farklı tutar veya tarih olarak yorumlayabilir. Kabul edilen biçimler yazılır ve belirsiz satırlar raporlanır. Kaynak: bootstrap.
 
 ## Enforced by tooling
-<!-- List what the compiler/linter/analyzers already enforce, so review doesn't re-litigate it.
-Wire new rules into `scripts/check` whenever possible — prose is advice, tooling is law. -->
+
+İlk uçtan uca iş derleyici, tür denetimi, lint ve test adımlarını [kontrol planında](../scripts/check.conf) etkinleştirir. Üretim kodu ve bu denetimler henüz oluşturulmayı bekliyor.
