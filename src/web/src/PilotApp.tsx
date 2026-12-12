@@ -141,7 +141,7 @@ function PasswordSetup({ link, onDone }: { link: PasswordLink; onDone: () => voi
 export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
   const [link, setLink] = useState(passwordLink);
   const [session, setSession] = useState<Session>({ kind: 'loading' });
-  const [attempt, setAttempt] = useState(0);
+  const [sessionCheck, setSessionCheck] = useState({ wasSignedIn: false });
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
 
@@ -153,11 +153,35 @@ export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
       (error: unknown) => {
         if (controller.signal.aborted) return;
         setSession(error instanceof PilotRequestError && error.status === 401
-          ? { kind: 'anonymous' } : { kind: 'unavailable' });
+          ? { kind: 'anonymous', notice: sessionCheck.wasSignedIn
+            ? 'Oturumunuz sona erdi. Yeniden giriş yapın.' : undefined }
+          : { kind: 'unavailable' });
       },
     );
     return () => controller.abort();
-  }, [attempt, link]);
+  }, [sessionCheck, link]);
+
+  const recheckSession = useCallback((wasSignedIn: boolean) => {
+    setSession({ kind: 'loading' });
+    setSessionCheck({ wasSignedIn });
+  }, []);
+
+  useEffect(() => {
+    if (session.kind !== 'signed-in') return;
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') recheckSession(true);
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) recheckSession(true);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [session.kind, recheckSession]);
 
   const handleScorecardError = useCallback((error: unknown) => {
     if (!(error instanceof PilotRequestError)) return false;
@@ -200,10 +224,7 @@ export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
     return (
       <Window>
         <p className="pilot-error" role="alert">Oturum denetlenemedi.</p>
-        <button className="pilot-primary" type="button" onClick={() => {
-          setSession({ kind: 'loading' });
-          setAttempt((previous) => previous + 1);
-        }}>Tekrar dene</button>
+        <button className="pilot-primary" type="button" onClick={() => recheckSession(sessionCheck.wasSignedIn)}>Tekrar dene</button>
       </Window>
     );
   if (session.kind === 'anonymous')

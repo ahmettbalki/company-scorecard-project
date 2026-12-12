@@ -35,6 +35,7 @@ function submitLogin() {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('pilot access', () => {
@@ -104,6 +105,40 @@ describe('pilot access', () => {
     expect(await screen.findByText('100.000 TL')).toBeDefined();
     fireEvent.click(screen.getByRole('button', { name: 'Çıkış yap' }));
     expect(await screen.findByRole('heading', { name: 'Oturum aç' })).toBeDefined();
+    expect(screen.queryByText('100.000 TL')).toBeNull();
+  });
+
+  it('returns to login when the scorecard request rejects the session', async () => {
+    requests({
+      session: () => json({ canReadScorecard: true }),
+      scorecard: () => json({}, 401),
+    });
+    render(<PilotApp />);
+    expect(await screen.findByText('Oturumunuz sona erdi. Yeniden giriş yapın.')).toBeDefined();
+    expect(screen.queryByText('100.000 TL')).toBeNull();
+  });
+
+  it.each(['visibilitychange', 'pageshow'])('hides earlier amounts on %s while checking the session', async (event) => {
+    let answer!: (response: Response) => void;
+    const checked = new Promise<Response>((resolve) => { answer = resolve; });
+    const session = vi.fn<() => Response | Promise<Response>>()
+      .mockImplementationOnce(() => json({ canReadScorecard: true }))
+      .mockImplementation(() => checked);
+    requests({ session, scorecard: () => json(scorecard) });
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    render(<PilotApp />);
+    expect(await screen.findByText('100.000 TL')).toBeDefined();
+
+    if (event === 'visibilitychange')
+      fireEvent(document, new Event('visibilitychange'));
+    else
+      fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
+
+    expect(screen.getByText('Oturum denetleniyor…')).toBeDefined();
+    expect(screen.queryByText('100.000 TL')).toBeNull();
+    await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+    answer(json({}, 401));
+    expect(await screen.findByText('Oturumunuz sona erdi. Yeniden giriş yapın.')).toBeDefined();
     expect(screen.queryByText('100.000 TL')).toBeNull();
   });
 
