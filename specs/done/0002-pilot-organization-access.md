@@ -1,6 +1,6 @@
 # Spec 0002 — Pilot kurum girişi ve karne erişimi
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0002-plan.md`
 - Self-critique: done
@@ -29,35 +29,35 @@ Pilot kullanıcıları e-posta ve parolalarıyla giriş yapıp görevlerine uygu
 
 - Sensitive area: Kurum izolasyonu, kimlik ve yetkilendirme
 - [Güvenlik kuralları](../../docs/security.md#authn--authz) uygulanır. Her kurum isteğinde güncel üyelik ve işlem yetkisi denetlenir. Kurum verisi, uygulama ve veritabanı sınırlarında ayrılır.
-- 0001'in aylık hesap kuralları ve yerel demo erişim sınırı [ilk karne spec'ine](../done/0001-scorecard-walking-skeleton.md) tabidir. Pilot karne kendi kurumunun kayıtlarını kullanır.
+- 0001'in aylık hesap kuralları ve yerel demo erişim sınırı [ilk karne spec'ine](0001-scorecard-walking-skeleton.md) tabidir. Pilot karne kendi kurumunun kayıtlarını kullanır.
 - Google ve Microsoft ile giriş sonraki bir V1 dilimine aittir. Kullanıcının kendi hesabını veya kurumunu açması, kurum değiştirme, üye yönetim ekranı, teklif ve finans kayıtlarının giriş ekranları bu dilimin kapsamı dışındadır.
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Pilot sorumlusu iki farklı kurum için hesap hazırlayabilir. Her hesabın bir kurumu ve izin verilen dört rolden biri vardır. Kimliği doğrulanmamış kişi pilot karne verisini alamaz ve giriş ekranına ulaşır.
-- [ ] AC-2 — Boş alan veya hatalı e-posta biçimi ilgili alanda bildirilir. Geçerli biçimde gönderilen form, yanıt beklerken `Giriş yapılıyor…` durumunu gösterir ve ikinci bir gönderimi önler.
-- [ ] AC-3 — Yanlış parola ve bilinmeyen e-posta aynı giriş hatasını gösterir ve oturum açmaz. Giriş hizmeti geçici olarak kullanılamadığında hata gösterilir ve kullanıcı yeniden deneyebilir.
-- [ ] AC-4 — Sahip, finans ve görüntüleyici geçerli hesapla giriş yaptığında kendi kurumunun karne kartını görür. Görüntüleyicinin yazma işlemi yapma yetkisi yoktur. Satış rolü giriş yaptıktan sonra karne yerine erişim yok ekranını görür.
-- [ ] AC-5 — İki kurumun aynı dönemde farklı karne kayıtları varken, her yetkili hesap yalnızca bağlı olduğu kurumun kayıtlarını okur. Başka bir kurum seçmeye çalışan bir istek o kurumun verisini döndürmez. Kurum bağlamı olmayan veritabanı işlemi kurum verisini okuyamaz.
-- [ ] AC-6 — Çıkıştan veya oturum süresinin dolmasından sonra karneye dönmek giriş gerektirir. Üyelik iptal edilirse önceden açılmış oturumla yapılan sonraki kurum isteği reddedilir ve önceki karne değerleri ekrandan kaldırılır.
-- [ ] AC-7 — Kurumun geçerli dönemi önceki veya sonraki UTC ayına denk gelen bir sınır gününde kart, kurum saatine göre seçilen ayı ve o ayın kaynak verisini gösterir. Karne geçici olarak alınamazsa kullanıcı yeniden deneyebilir. Boş hedef ve tahsilat durumları 0001 kurallarına göre gösterilir.
-- [ ] AC-8 — Pilot girişi ve çıkışı klavyeyle tamamlanabilir. Alanların ve hata mesajlarının erişilebilir adları vardır. Giriş, erişim yok ve karne ekranları 360 pikselde yatay kaydırma gerektirmez.
-- [ ] AC-9 — Pilot erişimi, 0001'in yerel ve izole CI demo akışını kullanıma açmaz. Pilot hesabı kendi kurumunda kayıt bulunmadığında demo tutarlarını görmez.
-- [ ] AC-10 — Pilot sorumlusunun yürüttüğü ilk erişim ve parola sıfırlama adımlarında kullanıcı kendi parolasını belirleyip giriş yapabilir. Sıfırlamadan sonra eski parola ile oturum açılamaz.
+- [x] AC-1 — Pilot sorumlusu iki farklı kurum için hesap hazırlayabilir. Her hesabın bir kurumu ve izin verilen dört rolden biri vardır. Kimliği doğrulanmamış kişi pilot karne verisini alamaz ve giriş ekranına ulaşır.
+- [x] AC-2 — Boş alan veya hatalı e-posta biçimi ilgili alanda bildirilir. Geçerli biçimde gönderilen form, yanıt beklerken `Giriş yapılıyor…` durumunu gösterir ve ikinci bir gönderimi önler.
+- [x] AC-3 — Yanlış parola ve bilinmeyen e-posta aynı giriş hatasını gösterir ve oturum açmaz. Giriş hizmeti geçici olarak kullanılamadığında hata gösterilir ve kullanıcı yeniden deneyebilir.
+- [x] AC-4 — Sahip, finans ve görüntüleyici geçerli hesapla giriş yaptığında kendi kurumunun karne kartını görür. Görüntüleyicinin yazma işlemi yapma yetkisi yoktur. Satış rolü giriş yaptıktan sonra karne yerine erişim yok ekranını görür.
+- [x] AC-5 — İki kurumun aynı dönemde farklı karne kayıtları varken, her yetkili hesap yalnızca bağlı olduğu kurumun kayıtlarını okur. Başka bir kurum seçmeye çalışan bir istek o kurumun verisini döndürmez. Kurum bağlamı olmayan veritabanı işlemi kurum verisini okuyamaz.
+- [x] AC-6 — Çıkıştan veya oturum süresinin dolmasından sonra karneye dönmek giriş gerektirir. Üyelik iptal edilirse önceden açılmış oturumla yapılan sonraki kurum isteği reddedilir ve önceki karne değerleri ekrandan kaldırılır.
+- [x] AC-7 — Kurumun geçerli dönemi önceki veya sonraki UTC ayına denk gelen bir sınır gününde kart, kurum saatine göre seçilen ayı ve o ayın kaynak verisini gösterir. Karne geçici olarak alınamazsa kullanıcı yeniden deneyebilir. Boş hedef ve tahsilat durumları 0001 kurallarına göre gösterilir.
+- [x] AC-8 — Pilot girişi ve çıkışı klavyeyle tamamlanabilir. Alanların ve hata mesajlarının erişilebilir adları vardır. Giriş, erişim yok ve karne ekranları 360 pikselde yatay kaydırma gerektirmez.
+- [x] AC-9 — Pilot erişimi, 0001'in yerel ve izole CI demo akışını kullanıma açmaz. Pilot hesabı kendi kurumunda kayıt bulunmadığında demo tutarlarını görmez.
+- [x] AC-10 — Pilot sorumlusunun yürüttüğü ilk erişim ve parola sıfırlama adımlarında kullanıcı kendi parolasını belirleyip giriş yapabilir. Sıfırlamadan sonra eski parola ile oturum açılamaz.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / defer / investigate | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (onaydan sonra) |
+| Fix rounds | 3 |
+| Review findings: real / noise / defer / investigate | 8 / 0 / 0 / 0 (VERIFY: 1 ek gerçek bulgu) |
+| Bugs escaped to production | Ölçülmedi (ilk pilot sürümü) |
