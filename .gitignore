@@ -19,3 +19,13 @@ Thumbs.db
 extensions/vscode/node_modules/
 extensions/vscode/out/
 extensions/vscode/*.vsix
+
+# Company Scorecard build and test output
+src/**/bin/
+src/**/obj/
+tests/**/bin/
+tests/**/obj/
+src/web/node_modules/
+src/web/dist/
+src/web/test-results/
+src/web/playwright-report/
