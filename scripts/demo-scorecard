@@ -29,11 +29,11 @@ browser_pid=
 
 stop_browser() {
   [ -n "$browser_pid" ] || return 0
-  kill -TERM -- "-$browser_pid" 2>/dev/null || kill -TERM "$browser_pid" 2>/dev/null || :
+  kill -TERM "-$browser_pid" 2>/dev/null || kill -TERM "$browser_pid" 2>/dev/null || :
   waits=0
-  while kill -0 -- "-$browser_pid" 2>/dev/null; do
+  while kill -0 "-$browser_pid" 2>/dev/null; do
     if [ "$waits" -ge 10 ]; then
-      kill -KILL -- "-$browser_pid" 2>/dev/null || :
+      kill -KILL "-$browser_pid" 2>/dev/null || :
       break
     fi
     waits=$((waits + 1))
@@ -62,6 +62,10 @@ owner_password=$(password)
 reader_password=$(password)
 container=$(POSTGRES_PASSWORD="$owner_password" docker run --rm --detach --publish 127.0.0.1::5432 \
   --env POSTGRES_DB=scorecard --env POSTGRES_USER=scorecard_owner --env POSTGRES_PASSWORD postgres:18)
+
+if [ "$mode" = --test-browser ] && [ -n "${SCORECARD_INTERRUPT_PROBE_DIR:-}" ]; then
+  printf '%s\n' "$container" > "$SCORECARD_INTERRUPT_PROBE_DIR/container"
+fi
 
 attempt=0
 until docker exec "$container" pg_isready -h 127.0.0.1 -U scorecard_owner -d scorecard >/dev/null 2>&1; do
