@@ -1,6 +1,6 @@
 # Spec 0003 — Aylık gelir hedefleri
 
-- Status: In progress
+- Status: Shipped
 - Mode: lite
 - Plan: `specs/plans/0003-plan.md`
 - Self-critique: done
@@ -34,30 +34,30 @@ Kurum sahibi, her ay için tahsilat hedefini geçen yılın aynı ayındaki ger�
 
 ## Acceptance criteria
 
-- [ ] AC-1 — Sahip `Hedefler` ekranına karneden ulaşır. Kurumun yerel ayı UTC ayından farklıyken yerel ay seçilir. Ay değiştiğinde seçili aya ait hedef ve geçmiş yüklenir. Geciken önceki dönemin yanıtı ekrandaki ayı değiştirmez. Yükleme hatasından sonra `Tekrar dene` seçili dönemi yükler.
-- [ ] AC-2 — Bir kurumun Aralık 2025 tahsilatları 82.500 TL iken Aralık 2026 hedef formunda bu tutar gösterilir. Komşu ayların tahsilatları ve henüz tahsil edilmemiş plan satırları toplama girmez. Karşılaştırma, hedef veya geçmiş kaydı olmayan ayda ilgili boş durumlar gösterilir.
-- [ ] AC-3 — Sahip hedefi boş olan aya 100.000 TL kaydeder. Beklerken ikinci gönderim oluşmaz. Başarı mesajı görünür ve ekran yeniden açıldığında aynı ayın hedefi 100.000 TL, geçmişi tanımlanmamıştan 100.000 TL’ye tek kayıt gösterir.
-- [ ] AC-4 — Sahip geçmiş bir ayın hedefini 100.000 TL’den 90.000 TL’ye düzeltir ve başka bir ayı etkilemez. Geçmiş yeni kayıttan eskiye sıralanır. Önceki hedef, yeni hedef, aktör ve zaman görünür. Aynı tutarın tekrar kaydı yeni satır üretmez.
-- [ ] AC-5 — Boş, negatif, geçersiz biçimdeki, tutar sınırını veya para birimi hassasiyetini aşan değerler ve geçersiz takvim ayı kaydedilmez. TRY için 1.250,50 TL kaydedilir, 1.250,501 TL reddedilir ve 0 TL kayıtlı hedef olarak gösterilir.
-- [ ] AC-6 — Geçici kayıt hatasında hedef ile tarihçe son başarılı durumda kalır, girilen tutar korunur ve tekrar deneme tek başarılı değişiklik üretir. İki oturum aynı başlangıç değerini düzenlediğinde, ikinci kayıt çakışmayı gösterir ve ilk kaydı korur. Güncel değer yüklendikten sonra yeni düzenleme yapılabilir.
-- [ ] AC-7 — Finans, satış ve görüntüleyici hedef formunu açamaz, hedef geçmişini okuyamaz ve kayıt yapamaz. Yetkisi iptal edilen kullanıcının açık formdan gönderimi reddedilir ve önceki kurum değerleri ekrandan kaldırılır. Başka kurumun hedefi veya geçmişi istekle okunamaz ya da değiştirilemez.
-- [ ] AC-8 — Geçerli ayın tahsilatı 25.000 TL iken 100.000 TL hedef kaydı sonrası karne %25 gösterir. Hedef 50.000 TL olunca %50 gösterir. Hedef 0 TL olduğunda tahsilat görünür kalır ve ilerleme gösterilmez. Başka bir aya kaydedilen hedef, geçerli ay kartını değiştirmez.
-- [ ] AC-9 — Klavyeyle karneden hedef ekranına gidilebilir, dönem seçilir, tutar doğrulanır ve kaydedilir. Başarı ve hata metinleri ekran okuyucu tarafından algılanır. Masaüstünde form ve geçmiş okunur, karne 360 pikselde yatay taşmadan yeni hedefi gösterir.
+- [x] AC-1 — Sahip `Hedefler` ekranına karneden ulaşır. Kurumun yerel ayı UTC ayından farklıyken yerel ay seçilir. Ay değiştiğinde seçili aya ait hedef ve geçmiş yüklenir. Geciken önceki dönemin yanıtı ekrandaki ayı değiştirmez. Yükleme hatasından sonra `Tekrar dene` seçili dönemi yükler.
+- [x] AC-2 — Bir kurumun Aralık 2025 tahsilatları 82.500 TL iken Aralık 2026 hedef formunda bu tutar gösterilir. Komşu ayların tahsilatları ve henüz tahsil edilmemiş plan satırları toplama girmez. Karşılaştırma, hedef veya geçmiş kaydı olmayan ayda ilgili boş durumlar gösterilir.
+- [x] AC-3 — Sahip hedefi boş olan aya 100.000 TL kaydeder. Beklerken ikinci gönderim oluşmaz. Başarı mesajı görünür ve ekran yeniden açıldığında aynı ayın hedefi 100.000 TL, geçmişi tanımlanmamıştan 100.000 TL’ye tek kayıt gösterir.
+- [x] AC-4 — Sahip geçmiş bir ayın hedefini 100.000 TL’den 90.000 TL’ye düzeltir ve başka bir ayı etkilemez. Geçmiş yeni kayıttan eskiye sıralanır. Önceki hedef, yeni hedef, aktör ve zaman görünür. Aynı tutarın tekrar kaydı yeni satır üretmez.
+- [x] AC-5 — Boş, negatif, geçersiz biçimdeki, tutar sınırını veya para birimi hassasiyetini aşan değerler ve geçersiz takvim ayı kaydedilmez. TRY için 1.250,50 TL kaydedilir, 1.250,501 TL reddedilir ve 0 TL kayıtlı hedef olarak gösterilir.
+- [x] AC-6 — Geçici kayıt hatasında hedef ile tarihçe son başarılı durumda kalır, girilen tutar korunur ve tekrar deneme tek başarılı değişiklik üretir. İki oturum aynı başlangıç değerini düzenlediğinde, ikinci kayıt çakışmayı gösterir ve ilk kaydı korur. Güncel değer yüklendikten sonra yeni düzenleme yapılabilir.
+- [x] AC-7 — Finans, satış ve görüntüleyici hedef formunu açamaz, hedef geçmişini okuyamaz ve kayıt yapamaz. Yetkisi iptal edilen kullanıcının açık formdan gönderimi reddedilir ve önceki kurum değerleri ekrandan kaldırılır. Başka kurumun hedefi veya geçmişi istekle okunamaz ya da değiştirilemez.
+- [x] AC-8 — Geçerli ayın tahsilatı 25.000 TL iken 100.000 TL hedef kaydı sonrası karne %25 gösterir. Hedef 50.000 TL olunca %50 gösterir. Hedef 0 TL olduğunda tahsilat görünür kalır ve ilerleme gösterilmez. Başka bir aya kaydedilen hedef, geçerli ay kartını değiştirmez.
+- [x] AC-9 — Klavyeyle karneden hedef ekranına gidilebilir, dönem seçilir, tutar doğrulanır ve kaydedilir. Başarı ve hata metinleri ekran okuyucu tarafından algılanır. Masaüstünde form ve geçmiş okunur, karne 360 pikselde yatay taşmadan yeni hedefi gösterir.
 
 ## Definition of Done
 
-- [ ] Every acceptance criterion mapped to proof (test or reproducible observation)
-- [ ] `scripts/check` green
-- [ ] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
-- [ ] Docs / ADRs updated if behavior or architecture changed
-- [ ] Spec moved to `specs/done/` (it becomes immutable there)
+- [x] Every acceptance criterion mapped to proof (test or reproducible observation)
+- [x] `scripts/check` green
+- [x] Independent review done; real findings fixed, noise rejected with written rationale, deferred ones in `specs/backlog.md`
+- [x] Docs / ADRs updated if behavior or architecture changed
+- [x] Spec moved to `specs/done/` (it becomes immutable there)
 
 ## Scorecard (fill at ship — honest numbers make the process improvable)
 
 | Metric | Value |
 |---|---|
-| Spec revisions | |
-| Fix rounds | |
-| Review findings: real / noise / deferred | |
-| Regressions introduced | |
-| Bugs escaped to production | |
+| Spec revisions | 0 (onaydan sonra) |
+| Fix rounds | 2 |
+| Review findings: real / noise / deferred | 6 / 0 / 0 |
+| Regressions introduced | 1 (çakışan oturum denetimleri) |
+| Bugs escaped to production | Ölçülmedi (pilot yayını öncesi) |
