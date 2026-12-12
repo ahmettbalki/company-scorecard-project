@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PilotApp } from './PilotApp';
 
@@ -140,6 +140,32 @@ describe('pilot access', () => {
     answer(json({}, 401));
     expect(await screen.findByText('Oturumunuz sona erdi. Yeniden giriş yapın.')).toBeDefined();
     expect(screen.queryByText('100.000 TL')).toBeNull();
+  });
+
+  it.each([204, 401])('keeps the login screen when an older session response arrives after logout (%s)', async (status) => {
+    let finishSession!: (response: Response) => void;
+    let finishLogout!: (response: Response) => void;
+    const pendingSession = new Promise<Response>((resolve) => { finishSession = resolve; });
+    const pendingLogout = new Promise<Response>((resolve) => { finishLogout = resolve; });
+    const session = vi.fn<() => Response | Promise<Response>>()
+      .mockImplementationOnce(() => json({ canReadScorecard: false }))
+      .mockImplementation(() => pendingSession);
+    const logout = vi.fn(() => pendingLogout);
+    requests({ session, logout });
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    render(<PilotApp />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Çıkış yap' }));
+    await waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
+    fireEvent(document, new Event('visibilitychange'));
+    await waitFor(() => expect(session).toHaveBeenCalledTimes(2));
+
+    await act(async () => { finishLogout(new Response(null, { status })); });
+    expect(await screen.findByRole('heading', { name: 'Oturum aç' })).toBeDefined();
+
+    await act(async () => { finishSession(json({ canReadScorecard: false })); });
+    expect(screen.getByRole('heading', { name: 'Oturum aç' })).toBeDefined();
+    expect(screen.queryByRole('heading', { name: 'Karneye erişiminiz yok' })).toBeNull();
   });
 
   it('retries a failed scorecard load', async () => {

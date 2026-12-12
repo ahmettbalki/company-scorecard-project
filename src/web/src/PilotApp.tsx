@@ -142,12 +142,14 @@ export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
   const [link, setLink] = useState(passwordLink);
   const [session, setSession] = useState<Session>({ kind: 'loading' });
   const [sessionCheck, setSessionCheck] = useState({ wasSignedIn: false });
+  const pendingSessionRequest = useRef<AbortController | null>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState('');
 
   useEffect(() => {
     if (link) return;
     const controller = new AbortController();
+    pendingSessionRequest.current = controller;
     void fetchSession(controller.signal).then(
       (data) => { if (!controller.signal.aborted) setSession({ kind: 'signed-in', ...data }); },
       (error: unknown) => {
@@ -158,7 +160,10 @@ export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
           : { kind: 'unavailable' });
       },
     );
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      pendingSessionRequest.current = null;
+    };
   }, [sessionCheck, link]);
 
   const recheckSession = useCallback((wasSignedIn: boolean) => {
@@ -201,15 +206,16 @@ export function PilotApp({ passwordLink }: { passwordLink?: PasswordLink }) {
     setLogoutError('');
     try {
       await logout();
-      setSession({ kind: 'anonymous' });
     } catch (error) {
-      if (error instanceof PilotRequestError && error.status === 401)
-        setSession({ kind: 'anonymous' });
-      else
+      if (!(error instanceof PilotRequestError && error.status === 401)) {
         setLogoutError('Çıkış yapılamadı. Tekrar deneyin.');
+        return;
+      }
     } finally {
       setSigningOut(false);
     }
+    pendingSessionRequest.current?.abort();
+    setSession({ kind: 'anonymous' });
   }
 
   if (link)
